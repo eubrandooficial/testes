@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Assistente virtual com voz">
+<title>Assistente</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff6b1a'/><path d='M50 20v60M30 35v30M70 35v30M15 45v10M85 45v10' stroke='white' stroke-width='8' stroke-linecap='round' fill='none'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a; --bg-elevated: #141414; --bg-card: #1a1a1a;
+  --border: #262626; --border-hover: #333;
+  --text: #f5f5f5; --text-dim: #888; --text-mute: #555;
+  --accent: #ff6b1a; --accent-bright: #ff8a3d;
+  --accent-soft: rgba(255, 107, 26, 0.12); --accent-glow: rgba(255, 107, 26, 0.4);
+  --success: #4ade80; --danger: #ef4444; --radius: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+.app { display: flex; flex-direction: column; height: 100vh; max-width: 900px; margin: 0 auto; position: relative; }
+.app::before { content: ''; position: fixed; top: -40%; left: 50%; transform: translateX(-50%); width: 800px; height: 800px; background: radial-gradient(circle, var(--accent-soft) 0%, transparent 60%); pointer-events: none; z-index: 0; animation: floatGlow 8s ease-in-out infinite alternate; }
+@keyframes floatGlow { 0% { transform: translateX(-50%) scale(1); opacity: 0.6; } 100% { transform: translateX(-50%) scale(1.15); opacity: 0.9; } }
+.header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); background: rgba(10, 10, 10, 0.6); backdrop-filter: blur(20px); position: relative; z-index: 2; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.logo { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-bright)); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px var(--accent-glow); position: relative; overflow: hidden; }
+.logo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.3) 50%, transparent 60%); animation: shimmer 3s infinite; }
+@keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.logo svg { position: relative; z-index: 1; }
+.brand h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+.status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-mute); transition: background 0.3s; }
+.dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: pulseDot 1.5s infinite; }
+.dot.thinking { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulseDot 0.8s infinite; }
+.dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.chat { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; scroll-behavior: smooth; }
+.chat::-webkit-scrollbar { width: 8px; }
+.chat::-webkit-scrollbar-track { background: transparent; }
+.chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.chat::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+.welcome { text-align: center; padding: 60px 20px; color: var(--text-dim); animation: fadeInUp 0.6s ease; }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.welcome-icon { width: 80px; height: 80px; margin: 0 auto 20px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-soft), rgba(255,107,26,0.03)); border: 1px solid rgba(255,107,26,0.2); display: flex; align-items: center; justify-content: center; animation: floatIcon 3s ease-in-out infinite; }
+@keyframes floatIcon { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.welcome h2 { color: var(--text); font-size: 22px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.4px; }
+.welcome p { font-size: 14px; max-width: 400px; margin: 0 auto; line-height: 1.6; }
+.welcome .hint { display: inline-flex; align-items: center; gap: 6px; margin-top: 20px; padding: 8px 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 999px; font-size: 12px; color: var(--text-dim); }
+.welcome .hint kbd { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-family: monospace; font-size: 11px; color: var(--text); }
+.message { display: flex; gap: 12px; max-width: 85%; animation: messageIn 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes messageIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.message.user { align-self: flex-end; flex-direction: row-reverse; }
+.avatar { width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.message.user .avatar { background: linear-gradient(135deg, var(--accent), var(--accent-bright)); color: white; }
+.message.assistant .avatar { background: var(--bg-card); border: 1px solid var(--border); color: var(--accent); }
+.bubble { padding: 12px 16px; border-radius: var(--radius); font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-wrap: break-word; }
+.message.user .bubble { background: linear-gradient(135deg, var(--accent), var(--accent-bright)); color: white; border-bottom-right-radius: 4px; box-shadow: 0 4px 20px rgba(255, 107, 26, 0.2); }
+.message.assistant .bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; color: var(--text); }
+.message.assistant .bubble.error { border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+.typing { display: flex; gap: 4px; padding: 4px 2px; }
+.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: typingBounce 1.4s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+.waveform { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(10px); display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s; z-index: 3; }
+.waveform.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+.waveform .bar { width: 3px; height: 4px; background: var(--accent); border-radius: 2px; animation: wave 0.8s ease-in-out infinite; }
+.waveform .bar:nth-child(1) { animation-delay: 0s; }
+.waveform .bar:nth-child(2) { animation-delay: 0.1s; }
+.waveform .bar:nth-child(3) { animation-delay: 0.2s; }
+.waveform .bar:nth-child(4) { animation-delay: 0.3s; }
+.waveform .bar:nth-child(5) { animation-delay: 0.15s; }
+.waveform .bar:nth-child(6) { animation-delay: 0.05s; }
+.waveform .bar:nth-child(7) { animation-delay: 0.25s; }
+@keyframes wave { 0%, 100% { height: 4px; } 50% { height: 16px; } }
+.composer { padding: 16px 24px 24px; border-top: 1px solid var(--border); background: rgba(10, 10, 10, 0.8); backdrop-filter: blur(20px); position: relative; z-index: 2; }
+.composer-inner { display: flex; align-items: flex-end; gap: 8px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 20px; padding: 8px; transition: border-color 0.2s, box-shadow 0.2s; }
+.composer-inner:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+textarea { flex: 1; background: transparent; border: none; color: var(--text); font-family: inherit; font-size: 14px; line-height: 1.5; padding: 10px 8px; resize: none; outline: none; max-height: 120px; min-height: 20px; }
+textarea::placeholder { color: var(--text-mute); }
+.btn { width: 40px; height: 40px; border: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s ease; flex-shrink: 0; background: transparent; color: var(--text-dim); }
+.btn:hover { color: var(--text); background: var(--bg-card); }
+.btn:active { transform: scale(0.92); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn.mic.recording { background: var(--danger); color: white; animation: micPulse 1.5s infinite; }
+@keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } }
+.btn.send { background: linear-gradient(135deg, var(--accent), var(--accent-bright)); color: white; }
+.btn.send:hover { background: linear-gradient(135deg, var(--accent-bright), #ffa366); box-shadow: 0 4px 20px rgba(255, 107, 26, 0.4); }
+.btn.send:disabled { background: var(--bg-card); color: var(--text-mute); box-shadow: none; }
+.btn svg { width: 20px; height: 20px; }
+.loading-overlay { position: fixed; inset: 0; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; transition: opacity 0.4s; gap: 20px; }
+.loading-overlay.hidden { opacity: 0; pointer-events: none; }
+.loader { width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: var(--text-dim); font-size: 14px; text-align: center; max-width: 320px; }
+.loading-text strong { color: var(--accent); display: block; margin-bottom: 4px; font-size: 16px; }
+@media (max-width: 600px) { .header { padding: 16px; } .chat { padding: 16px; } .composer { padding: 12px 16px 16px; } .message { max-width: 92%; } }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loader"></div>
+  <div class="loading-text">
+    <strong>Iniciando assistente</strong>
+    Baixando modelo de voz...
+  </div>
+</div>
+
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
+          <path d="M12 2v20M6 8v8M18 8v8M3 11v2M21 11v2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Assistente</h1>
+        <div class="status">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Carregando...</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="chat" id="chat">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#ff6b1a" stroke-width="1.5" stroke-linecap="round">
+          <path d="M12 2v20M6 8v8M18 8v8M3 11v2M21 11v2"/>
+        </svg>
+      </div>
+      <h2>Olá! Como posso ajudar?</h2>
+      <p>Digite uma mensagem ou use o microfone para falar. Vou responder por escrito e por voz.</p>
+      <div class="hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+        Clique no microfone ou pressione <kbd>Enter</kbd>
+      </div>
+    </div>
+  </main>
+
+  <div class="waveform" id="waveform">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div>
+  </div>
+
+  <footer class="composer">
+    <div class="composer-inner">
+      <textarea id="input" placeholder="Digite sua mensagem..." rows="1"></textarea>
+      <button class="btn mic" id="micBtn" title="Falar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+      </button>
+      <button class="btn send" id="sendBtn" title="Enviar" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+// ============================================================
+// CONFIG
+// ============================================================
+const CONFIG = {
+  GROQ_API_KEY: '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',
+  GROQ_MODEL: 'llama-3.3-70b-versatile',
+  KOKORO_VOICE: 'pf_dora',
+  SYSTEM_PROMPT: 'Você é um assistente virtual amigável, descontraído e prestativo. Responda sempre em português brasileiro, de forma natural e conversacional. Seja conciso, mas completo.'
+};
+// ============================================================
+
+const chatEl = document.getElementById('chat');
+const welcomeEl = document.getElementById('welcome');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const micBtn = document.getElementById('micBtn');
+const statusDot = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const loadingText = document.querySelector('.loading-text');
+const waveformEl = document.getElementById('waveform');
+
+let tts = null;
+let messages = [];
+let isProcessing = false;
+let isRecording = false;
+let recognition = null;
+let currentAudio = null;
+
+async function initTTS() {
+  try {
+    loadingText.innerHTML = '<strong>Baixando modelo de voz</strong>Isso pode levar um minuto na primeira vez...';
+    const { KokoroTTS } = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
+    tts = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
+      dtype: 'q8',
+      device: 'wasm'
+    });
+    setStatus('active', 'Pronto');
+    loadingOverlay.classList.add('hidden');
+    addSystemMessage('Sistema inicializado. Pode falar ou digitar!');
+  } catch (e) {
+    console.error('TTS init error:', e);
+    loadingText.innerHTML = '<strong>Erro ao carregar voz</strong>Usando voz do navegador como fallback.';
+    setTimeout(() => {
+      loadingOverlay.classList.add('hidden');
+      setStatus('active', 'Voz fallback');
+    }, 2000);
+  }
+}
+
+function speakFallback(text) {
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    u.rate = 1;
+    u.onend = resolve;
+    u.onerror = resolve;
+    speechSynthesis.speak(u);
+  });
+}
+
+async function speak(text) {
+  showWaveform(true);
+  try {
+    if (tts) {
+      const audio = await tts.generate(text, { voice: CONFIG.KOKORO_VOICE });
+      const blob = audio.toBlob();
+      const url = URL.createObjectURL(blob);
+      await playAudio(url);
+    } else {
+      await speakFallback(text);
+    }
+  } catch (e) {
+    console.error('Speak error:', e);
+    await speakFallback(text);
+  } finally {
+    showWaveform(false);
+  }
+}
+
+function playAudio(url) {
+  return new Promise((resolve) => {
+    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+    const audio = new Audio(url);
+    currentAudio = audio;
+    audio.onended = () => { URL.revokeObjectURL(url); currentAudio = null; resolve(); };
+    audio.onerror = () => { URL.revokeObjectURL(url); resolve(); };
+    audio.play().catch(resolve);
+  });
+}
+
+function showWaveform(show) { waveformEl.classList.toggle('active', show); }
+
+async function askGroq(userMessage) {
+  messages.push({ role: 'user', content: userMessage });
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${CONFIG.GROQ_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: CONFIG.GROQ_MODEL,
+      messages: [
+        { role: 'system', content: CONFIG.SYSTEM_PROMPT },
+        ...messages
+      ],
+      temperature: 0.7,
+      max_tokens: 1024
+    })
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Groq ${res.status}: ${err}`);
+  }
+  const data = await res.json();
+  const reply = data.choices?.[0]?.message?.content || '';
+  messages.push({ role: 'assistant', content: reply });
+  return reply;
+}
+
+function setStatus(type, text) { statusDot.className = 'dot ' + type; statusText.textContent = text; }
+function hideWelcome() { if (welcomeEl && welcomeEl.parentNode) welcomeEl.remove(); }
+
+function addMessage(role, text, isError = false) {
+  hideWelcome();
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.innerHTML = role === 'user'
+    ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v20M6 8v8M18 8v8M3 11v2M21 11v2"/></svg>`;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble' + (isError ? ' error' : '');
+  bubble.textContent = text;
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function addSystemMessage(text) {
+  hideWelcome();
+  const div = document.createElement('div');
+  div.style.cssText = 'text-align:center;font-size:11px;color:var(--text-mute);padding:8px;animation:messageIn 0.4s ease;';
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addTyping() {
+  hideWelcome();
+  const div = document.createElement('div');
+  div.className = 'message assistant';
+  div.id = 'typingMsg';
+  div.innerHTML = `<div class="avatar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v20M6 8v8M18 8v8M3 11v2M21 11v2"/></svg></div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function removeTyping() { const t = document.getElementById('typingMsg'); if (t) t.remove(); }
+
+async function handleSend() {
+  const text = inputEl.value.trim();
+  if (!text || isProcessing) return;
+  inputEl.value = '';
+  autoResize();
+  updateSendState();
+  await processMessage(text);
+}
+
+async function processMessage(text) {
+  isProcessing = true;
+  addMessage('user', text);
+  setStatus('thinking', 'Pensando...');
+  addTyping();
+  try {
+    const reply = await askGroq(text);
+    removeTyping();
+    addMessage('assistant', reply);
+    setStatus('thinking', 'Falando...');
+    await speak(reply);
+    setStatus('active', 'Pronto');
+  } catch (e) {
+    removeTyping();
+    console.error(e);
+    addMessage('assistant', 'Erro: ' + e.message, true);
+    setStatus('error', 'Erro');
+    setTimeout(() => setStatus('active', 'Pronto'), 3000);
+  } finally {
+    isProcessing = false;
+    updateSendState();
+    inputEl.focus();
+  }
+}
+
+function autoResize() {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+}
+
+function updateSendState() { sendBtn.disabled = !inputEl.value.trim() || isProcessing; }
+
+inputEl.addEventListener('input', () => { autoResize(); updateSendState(); });
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
+});
+sendBtn.addEventListener('click', handleSend);
+
+function setupRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    micBtn.title = 'Reconhecimento de voz não suportado neste navegador';
+    micBtn.style.opacity = '0.3';
+    micBtn.disabled = true;
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.onstart = () => {
+    isRecording = true;
+    micBtn.classList.add('recording');
+    setStatus('thinking', 'Ouvindo...');
+  };
+  recognition.onresult = (e) => {
+    let final = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t; else interim += t;
+    }
+    inputEl.value = final || interim;
+    autoResize();
+    updateSendState();
+    if (final) setTimeout(() => handleSend(), 300);
+  };
+  recognition.onerror = (e) => {
+    console.error('Recognition error:', e);
+    stopRecording();
+    if (e.error !== 'no-speech' && e.error !== 'aborted') addSystemMessage('Erro no microfone: ' + e.error);
+  };
+  recognition.onend = () => stopRecording();
+}
+
+function stopRecording() {
+  isRecording = false;
+  micBtn.classList.remove('recording');
+  if (!isProcessing) setStatus('active', 'Pronto');
+}
+
+micBtn.addEventListener('click', () => {
+  if (!recognition) return;
+  if (isRecording) recognition.stop();
+  else { try { recognition.start(); } catch (e) { console.error(e); } }
+});
+
+async function init() {
+  setStatus('thinking', 'Iniciando...');
+  setupRecognition();
+  inputEl.focus();
+  await initTTS();
+}
+
+init();
+</script>
+</body>
+</html>

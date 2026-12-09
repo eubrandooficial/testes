@@ -8,9 +8,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lux AI</title>
 
-<!-- Puter.js: IA gratuita e ilimitada sem exigir chaves -->
-<script src="https://js.puter.com/v2/"></script>
-
 <style>
 :root {
   --bg-blue: #3ba3f3;
@@ -45,7 +42,7 @@ html, body {
   background: var(--bg-blue);
 }
 
-/* Palco de flutuação */
+/* Palco Central de Flutuação */
 .stage {
   flex: 1;
   display: flex;
@@ -63,15 +60,15 @@ html, body {
   justify-content: center;
 }
 
-/* Rosto SVG com a proporção exata da sua foto */
+/* Rosto SVG com proporções exatas da sua foto */
 .face {
   width: min(80vw, 340px);
   height: min(80vw, 340px);
   overflow: visible;
-  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.08));
+  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.08));
 }
 
-/* Elementos em Branco Puro */
+/* Elementos Geométricos Brancos */
 .px-elem {
   fill: var(--white);
   stroke: var(--white);
@@ -80,29 +77,22 @@ html, body {
   transform-origin: center;
 }
 
-/* ================= EXPRESSÕES FLUIDAS ================= */
-/* Ouvindo */
+/* ================= EXPRESSÕES GEOMÉTRICAS ================= */
+/* Ouvindo: sobrancelhas levantadas, olhos atentos */
 .face.listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
 .face.listening .brow-right { transform: translateY(-7px) rotate(6deg); }
 .face.listening .eye-left, .face.listening .eye-right { transform: scale(1.15); }
 
-/* Pensando */
-.face.thinking .brow-left { transform: translateY(-10px) rotate(-14deg); }
+/* Pensando: sobrancelha arqueada e olhar analítico */
+.face.thinking .brow-left { transform: translateY(-11px) rotate(-14deg); }
 .face.thinking .brow-right { transform: translateY(2px) rotate(2deg); }
-.face.thinking .eye-left { transform: translateY(-5px); }
+.face.thinking .eye-left { transform: translateY(-4px); }
 .face.thinking .eye-right { transform: translateY(3px); }
-.face.thinking .mouth { transform: scaleX(0.7) scaleY(0.75); }
+.face.thinking .mouth { transform: scaleX(0.75) scaleY(0.75); }
 
-/* Falando: modulação dinâmica da barra da boca */
+/* Falando: boca mantendo proporção de barra modulando */
 .face.speaking .brow-left { transform: translateY(-3px) rotate(-2deg); }
 .face.speaking .brow-right { transform: translateY(-3px) rotate(2deg); }
-.face.speaking .mouth {
-  animation: talkMouth 0.14s infinite alternate ease-in-out;
-}
-@keyframes talkMouth {
-  0% { transform: scaleY(0.55) scaleX(0.92); }
-  100% { transform: scaleY(1.9) scaleX(1.05); }
-}
 
 /* Feliz / Descontraído */
 .face.happy .brow-left { transform: translateY(-6px) rotate(8deg); }
@@ -110,7 +100,7 @@ html, body {
 .face.happy .eye-left, .face.happy .eye-right { transform: scaleY(0.4) translateY(-2px); }
 .face.happy .mouth { transform: scaleX(1.12); }
 
-/* Indicador de toque */
+/* Ponto Indicador Inicial */
 .tap-dot {
   position: absolute;
   bottom: calc(45px + env(safe-area-inset-bottom, 0px));
@@ -131,19 +121,19 @@ html, body {
   50% { transform: translateX(-50%) scale(1.35); opacity: 1; }
 }
 
-/* Legenda / Status discreto */
+/* Indicador de Status Discreto */
 .status-pill {
   position: absolute;
   bottom: calc(75px + env(safe-area-inset-bottom, 0px));
   color: var(--white);
   font-size: 11px;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   font-weight: 600;
   text-transform: uppercase;
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  text-shadow: 0 1px 4px rgba(0,0,0,0.15);
 }
 .status-pill.show { opacity: 1; }
 </style>
@@ -153,17 +143,17 @@ html, body {
 <div class="app">
   <div class="stage">
     <div class="face-wrapper" id="faceWrapper">
-      <!-- Rosto idêntico à sua foto: Fundo Azul Claro, Rosto Branco -->
+      <!-- Rosto idêntico à imagem de referência -->
       <svg class="face" id="face" viewBox="0 0 200 200">
-        <!-- Sobrancelhas geométricas -->
+        <!-- Sobrancelhas geométricas brancas -->
         <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11" stroke-linecap="butt"/>
         <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11" stroke-linecap="butt"/>
         
-        <!-- Olhos quadrados proporcionais -->
+        <!-- Olhos quadrados brancos -->
         <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
         <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
         
-        <!-- Boca larga em barra reta -->
+        <!-- Boca em barra reta branca -->
         <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
       </svg>
     </div>
@@ -173,303 +163,87 @@ html, body {
   </div>
 </div>
 
+<!-- Carregamento Modular dos Componentes -->
+<script src="brain.js"></script>
+<script src="voice.js"></script>
+<script src="face.js"></script>
+
 <script>
 // ============================================================
-// CONFIGURAÇÃO
+// INTEGRAÇÃO PRINCIPAL DOS MÓDULOS
 // ============================================================
-const CONFIG = {
-  SYSTEM_PROMPT: 'Você é Lux, um assistente virtual descolado, inteligente e direto. Responda em português do Brasil em no máximo 1 ou 2 frases curtas, pois você é um assistente de voz. Seja natural e nunca use formatação, asteriscos ou emojis.'
-};
-
-const face = document.getElementById('face');
-const mouth = document.getElementById('mouth');
 const tapDot = document.getElementById('tapDot');
 const statusPill = document.getElementById('statusPill');
-const faceWrapper = document.getElementById('faceWrapper');
 
-let recognition = null;
-let isStarted = false;
-let isBusy = false;
-let blinkTimer = null;
-let historyLog = [];
+window.LuxAppStarted = false;
 
-// ============================================================
-// FÍSICA DE MOVIMENTAÇÃO PELA TELA & PISCADA
-// ============================================================
-let wanderX = 0, wanderY = 0;
-let targetX = 0, targetY = 0;
-let floatAngle = 0;
-
-function loopPhysics() {
-  floatAngle += 0.04;
-  if (Math.random() < 0.02) {
-    targetX = (Math.random() - 0.5) * 45;
-    targetY = (Math.random() - 0.5) * 35;
-  }
-  wanderX += (targetX - wanderX) * 0.04;
-  wanderY += (targetY - wanderY) * 0.04;
-
-  const floatY = Math.sin(floatAngle) * 8;
-  const floatX = Math.cos(floatAngle * 0.7) * 4;
-
-  faceWrapper.style.transform = `translate(${wanderX + floatX}px, ${wanderY + floatY}px)`;
-  requestAnimationFrame(loopPhysics);
-}
-requestAnimationFrame(loopPhysics);
-
-function setFaceState(state) {
-  face.classList.remove('listening', 'thinking', 'speaking', 'happy');
-  if (state) face.classList.add(state);
-}
-
-function showStatus(msg, time = 2500) {
-  statusPill.textContent = msg;
+function showStatus(text, duration = 2400) {
+  statusPill.textContent = text;
   statusPill.classList.add('show');
-  clearTimeout(statusPill._t);
-  statusPill._t = setTimeout(() => statusPill.classList.remove('show'), time);
+  clearTimeout(statusPill._timer);
+  statusPill._timer = setTimeout(() => {
+    statusPill.classList.remove('show');
+  }, duration);
 }
 
-// Piscar orgânico
-function blink() {
-  const eyes = face.querySelectorAll('.eye');
-  eyes.forEach(e => {
-    e.style.transform = 'scaleY(0.08)';
-  });
-  setTimeout(() => {
-    eyes.forEach(e => { e.style.transform = ''; });
-  }, 110);
-}
+// Inicializa a Face
+window.LuxFaceInstance.init('faceWrapper', 'face');
 
-function scheduleBlink() {
-  clearTimeout(blinkTimer);
-  blinkTimer = setTimeout(() => {
-    if (!face.classList.contains('thinking')) blink();
-    if (Math.random() < 0.25) setTimeout(blink, 220);
-    scheduleBlink();
-  }, 2400 + Math.random() * 3200);
-}
-scheduleBlink();
-
-// ============================================================
-// STT (RECONHECIMENTO DE VOZ)
-// ============================================================
-function initSpeech() {
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) {
-    showStatus('Reconhecimento não suportado', 5000);
-    return false;
+// Vincula a fala ao estado visual
+window.LuxVoiceInstance.onStateChangeCallback = (state) => {
+  if (state === 'listening') {
+    window.LuxFaceInstance.setState('listening');
+    showStatus('OUVINDO...');
+  } else if (state === 'idle') {
+    window.LuxFaceInstance.setState('idle');
   }
+};
 
-  recognition = new SpeechRec();
-  recognition.lang = 'pt-BR';
-  recognition.continuous = false;
-  recognition.interimResults = false;
-
-  recognition.onstart = () => {
-    if (!isBusy) {
-      setFaceState('listening');
-      showStatus('OUVINDO...');
-    }
-  };
-
-  recognition.onresult = (e) => {
-    const text = e.results[0][0].transcript.trim();
-    if (text) handleUserSpeech(text);
-  };
-
-  recognition.onerror = (e) => {
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    restartListening();
-  };
-
-  recognition.onend = () => {
-    if (!isBusy && isStarted) {
-      setTimeout(startListening, 300);
-    }
-  };
-
-  return true;
-}
-
-function startListening() {
-  if (!recognition || isBusy || !isStarted) return;
-  try { recognition.start(); } catch(err) {}
-}
-
-function restartListening() {
-  if (!isBusy && isStarted) {
-    try { recognition.abort(); } catch(e) {}
-    setTimeout(startListening, 350);
-  }
-}
-
-// ============================================================
-// TTS (SÍNTESE DE VOZ MASCULINA NATURAL)
-// ============================================================
-function speak(text) {
-  return new Promise((resolve) => {
-    if (!('speechSynthesis' in window)) { resolve(); return; }
-    window.speechSynthesis.cancel();
-
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-BR';
-    u.rate = 1.05;
-    u.pitch = 0.75; // Tom masculino, firme e descontraído
-
-    const voices = window.speechSynthesis.getVoices();
-    const ptVoice = voices.find(v => v.lang.toLowerCase().startsWith('pt') && /daniel|antonio|felipe|ricardo|homem|male/i.test(v.name)) || voices.find(v => v.lang.toLowerCase().startsWith('pt'));
-    if (ptVoice) u.voice = ptVoice;
-
-    u.onstart = () => {
-      setFaceState('speaking');
-    };
-
-    u.onend = () => {
-      setFaceState(null);
-      resolve();
-    };
-
-    u.onerror = () => {
-      setFaceState(null);
-      resolve();
-    };
-
-    window.speechSynthesis.speak(u);
-  });
-}
-
-// ============================================================
-// MOTOR CONVERSACIONAL INTELIGENTE (À PROVA DE FALHAS)
-// ============================================================
-function getLocalFallback(txt) {
-  const t = txt.toLowerCase();
-
-  if (/oi|olá|ola|e aí|e ai|fala|opa/i.test(t)) {
-    const r = [
-      "E aí! Tudo certo por aí? Em que posso te ajudar hoje?",
-      "Fala comigo! Tô na área e 100% pronto.",
-      "Opa, fala meu amigo! Como posso ser útil agora?"
-    ];
-    return r[Math.floor(Math.random() * r.length)];
-  }
-  if (/quem é você|quem e voce|seu nome|o que você faz/i.test(t)) {
-    return "Eu sou o Lux, seu assistente virtual de inteligência artificial. Pronto pra qualquer parada.";
-  }
-  if (/como você está|como voce esta|tudo bem|beleza/i.test(t)) {
-    return "Tô no grau, nessa versão azul e branca bonitona. E você, como tá?";
-  }
-  if (/hora|que horas/i.test(t)) {
-    const agora = new Date();
-    return `Agora são exatamente ${agora.getHours()} horas e ${agora.getMinutes()} minutos.`;
-  }
-  if (/dia|hoje|data/i.test(t)) {
-    const dias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
-    const d = new Date();
-    return `Hoje é ${dias[d.getDay()]}, dia ${d.getDate()} do ${d.getMonth() + 1}.`;
-  }
-  if (/piada|engraçado|rir|humor/i.test(t)) {
-    const p = [
-      "Por que os químicos são tão bons em resolver problemas? Porque eles têm todas as soluções!",
-      "Qual é o café favorito do desenvolvedor? O Java!",
-      "Por que o computador foi ao médico? Porque estava com um vírus!"
-    ];
-    return p[Math.floor(Math.random() * p.length)];
-  }
-  if (/obrigado|valeu|agradeço/i.test(t)) {
-    return "Tamo junto! Sempre que precisar é só me chamar.";
-  }
-  if (/tchau|até mais|falou|dormir/i.test(t)) {
-    return "Falou! Qualquer coisa é só dar um toque na tela.";
-  }
-
-  // Resposta padrão descontraída e reflexiva
-  const defaults = [
-    `Interessante isso que você disse sobre "${txt}". Me conta mais detalhes a respeito!`,
-    `Saquei o que você quis dizer. Posso te ajudar a aprofundar nisso se quiser!`,
-    `Entendido perfeitamente. Vamos tocar em frente, o que mais você manda?`
-  ];
-  return defaults[Math.floor(Math.random() * defaults.length)];
-}
-
-// Requisição com fallback garantido: Nuvem -> Local
-async function askAI(userText) {
-  // 1. Tenta via Puter.js (Livre de chaves)
-  if (window.puter && puter.ai && puter.ai.chat) {
-    try {
-      const prompt = `${CONFIG.SYSTEM_PROMPT}\nUsuário: ${userText}\nLux:`;
-      const cloudRes = await Promise.race([
-        puter.ai.chat(prompt),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
-      ]);
-      const reply = (typeof cloudRes === 'string' ? cloudRes : cloudRes?.message?.content || cloudRes?.text || '').trim();
-      if (reply) return reply;
-    } catch(err) {
-      console.warn("Nuvem indisponível, ativando inteligência local...", err);
-    }
-  }
-
-  // 2. Fallback Instantâneo Local (0ms de latência, zero falha)
-  return getLocalFallback(userText);
-}
-
-// ============================================================
-// FLUXO DO ASSISTENTE
-// ============================================================
-async function handleUserSpeech(text) {
-  isBusy = true;
-  try { recognition.abort(); } catch(e) {}
-  setFaceState('thinking');
-  showStatus('PENSANDO...');
+// Processamento da Fala Captada
+window.LuxVoiceInstance.onSpeechResultCallback = async (userText) => {
+  showStatus(`"${userText}"`, 3000);
+  window.LuxFaceInstance.setState('thinking');
 
   try {
-    const reply = await askAI(text);
+    // Processa no Cérebro (Memória local + Wikipédia + IA aberta)
+    const reply = await window.LuxBrainInstance.processThought(userText);
 
+    // Expressão bem-humorada se detectar risadas
     if (/kkk|haha|piada|engraçad/i.test(reply)) {
-      setFaceState('happy');
-      setTimeout(() => setFaceState('speaking'), 350);
+      window.LuxFaceInstance.setState('happy');
+      setTimeout(() => {
+        window.LuxFaceInstance.setState('speaking');
+      }, 350);
     }
 
-    showStatus('');
-    await speak(reply);
+    // Fala a resposta sintetizada
+    await window.LuxVoiceInstance.speak(reply);
   } catch (err) {
-    console.error(err);
-    const local = getLocalFallback(text);
-    await speak(local);
+    console.warn("Erro ao responder:", err);
+    await window.LuxVoiceInstance.speak("Entendido. Já registrei isso aqui.");
   } finally {
-    isBusy = false;
-    setFaceState(null);
-    restartListening();
+    window.LuxFaceInstance.setState('idle');
+    window.LuxVoiceInstance.startListening();
   }
-}
+};
 
-// ============================================================
-// INICIALIZAÇÃO
-// ============================================================
+// Ativação por Toque (Libera áudio e microfone no navegador)
 function startApp() {
-  if (isStarted) return;
-  isStarted = true;
+  if (window.LuxAppStarted) return;
+  window.LuxAppStarted = true;
+
   tapDot.classList.add('hidden');
+  window.LuxVoiceInstance.unlockMobileAudio();
+  showStatus('LUX ONLINE', 1800);
 
-  if (!initSpeech()) return;
-
-  // Desbloqueia sintetizador de áudio no Safari/iOS
-  if (window.speechSynthesis) {
-    const dummy = new SpeechSynthesisUtterance(' ');
-    dummy.volume = 0;
-    window.speechSynthesis.speak(dummy);
-  }
-
-  showStatus('LUX ONLINE');
-  startListening();
+  setTimeout(() => {
+    window.LuxVoiceInstance.startListening();
+  }, 300);
 }
 
 document.body.addEventListener('click', startApp);
 document.body.addEventListener('touchstart', startApp, { passive: true });
-
-if (window.speechSynthesis) {
-  window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-}
 </script>
+
 </body>
 </html>

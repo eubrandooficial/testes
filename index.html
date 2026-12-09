@@ -3,306 +3,733 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#ff6b1a">
+<meta name="theme-color" content="#050507">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Lux Ai</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff6b1a'/><ellipse cx='35' cy='45' rx='8' ry='11' fill='%230a0a0a'/><ellipse cx='65' cy='45' rx='8' ry='11' fill='%230a0a0a'/><ellipse cx='50' cy='72' rx='14' ry='4' fill='%230a0a0a'/></svg>">
+<title>Lux AI // Pixel Core</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
 <style>
 :root {
-  --bg1: #ff8a3d;
-  --bg2: #ff6b1a;
-  --dark: #0a0a0a;
-  --glint: #ffd4b3;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-html, body { height: 100%; overflow: hidden; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
-  background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
-  -webkit-font-smoothing: antialiased;
-  touch-action: manipulation;
-}
-.app {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  height: 100dvh; position: relative;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-.face-wrap {
-  flex: 1; display: flex; align-items: center; justify-content: center;
-  width: 100%; padding: 20px;
-}
-.face {
-  width: min(78vw, 58vh); height: min(78vw, 58vh);
-  overflow: visible;
-  animation: breathe 4.5s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.025); }
+  --black: #050507;
+  --dark-panel: #0d0d14;
+  --px-orange: #ff6a00;
+  --px-glow: #ff881a;
+  --px-highlight: #ffbe4d;
+  --px-dim: #471900;
+  --px-red: #ff3344;
 }
 
-/* Olhos */
-.eye {
-  fill: var(--dark);
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.glint {
-  fill: var(--glint);
-  transition: opacity 0.3s;
-}
-
-/* Sobrancelhas */
-.brow {
-  stroke: var(--dark);
-  stroke-width: 11;
-  stroke-linecap: round;
-  fill: none;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Boca */
-.mouth {
-  fill: var(--dark);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* ESTADOS */
-.face.listening .eye-left  { transform: scale(1.06); }
-.face.listening .eye-right { transform: scale(1.06); }
-.face.listening .brow-left  { transform: translateY(-5px) rotate(-2deg); }
-.face.listening .brow-right { transform: translateY(-5px) rotate(2deg); }
-
-.face.thinking .eye-left  { transform: translateY(-12px) scale(0.98); }
-.face.thinking .eye-right { transform: translateY(-12px) scale(0.98); }
-.face.thinking .brow-left  { transform: translateY(-16px) rotate(-6deg); }
-.face.thinking .brow-right { transform: translateY(-16px) rotate(6deg); }
-.face.thinking .glint { opacity: 0.35; }
-
-.face.speaking .eye-left  { transform: scaleY(0.93); }
-.face.speaking .eye-right { transform: scaleY(0.93); }
-.face.speaking .brow-left  { transform: translateY(-7px) rotate(-3deg); }
-.face.speaking .brow-right { transform: translateY(-7px) rotate(3deg); }
-
-/* Botão de microfone */
-.mic-btn {
-  position: absolute;
-  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px; height: 60px;
-  border-radius: 50%;
-  border: 3px solid var(--dark);
-  background: transparent;
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: all 0.2s;
-  opacity: 0; pointer-events: none;
+* {
+  box-sizing: border-box;
+  margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.mic-btn.visible { opacity: 1; pointer-events: auto; }
-.mic-btn svg { width: 26px; height: 26px; stroke: var(--dark); fill: none; stroke-width: 2.5; stroke-linecap: round; transition: stroke 0.2s; }
-.mic-btn.active { background: var(--dark); }
-.mic-btn.active svg { stroke: var(--bg1); }
-.mic-btn:active { transform: translateX(-50%) scale(0.9); }
-.mic-btn.paused { border-style: dashed; opacity: 0.6; }
 
-/* Indicador de "toque" inicial */
-.tap-dot {
-  position: absolute;
-  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: 14px; height: 14px;
-  border-radius: 50%;
-  background: var(--dark);
-  animation: tapPulse 1.6s ease-in-out infinite;
-  pointer-events: none;
-  transition: opacity 0.4s;
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--black);
+  font-family: 'Press Start 2P', monospace;
+  color: var(--px-orange);
 }
-.tap-dot.hidden { opacity: 0; }
-@keyframes tapPulse {
-  0%, 100% { transform: translateX(-50%) scale(0.8); opacity: 0.4; }
-  50% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  touch-action: none;
+}
+
+/* CRT Scanlines Retrô */
+.crt-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.45) 50%),
+              radial-gradient(circle at center, transparent 65%, rgba(0, 0, 0, 0.85) 100%);
+  background-size: 100% 4px, 100% 100%;
+  z-index: 50;
+  opacity: 0.8;
+}
+
+#bgCanvas {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* HUD Top */
+.hud-top {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  max-width: 600px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.blink-dot {
+  width: 8px; height: 8px;
+  background-color: var(--px-orange);
+  box-shadow: 0 0 8px var(--px-glow);
+  animation: pulse 1s infinite alternate;
+}
+@keyframes pulse {
+  0% { opacity: 0.2; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1.1); }
+}
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hud-status {
+  color: var(--px-highlight);
+  font-size: 8px;
+}
+
+/* Botão de Configuração Pixel */
+.settings-btn {
+  background: transparent;
+  border: 1px solid var(--px-orange);
+  color: var(--px-orange);
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  box-shadow: 2px 2px 0 var(--px-dim);
+}
+.settings-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+/* Palco da Face */
+.stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.face-wrapper {
+  position: absolute;
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#faceCanvas {
+  width: min(74vw, 360px);
+  height: min(74vw, 360px);
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 16px rgba(255, 106, 0, 0.45));
+}
+
+/* Subtítulo / Legenda */
+.subtitle-panel {
+  position: relative;
+  z-index: 60;
+  width: 90%;
+  max-width: 480px;
+  min-height: 52px;
+  background: rgba(13, 13, 20, 0.9);
+  border: 2px solid var(--px-orange);
+  box-shadow: 0 0 12px rgba(255, 106, 0, 0.2), inset 0 0 6px rgba(255, 106, 0, 0.1);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 8px;
+  line-height: 1.6;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-shadow: 0 0 4px var(--px-glow);
+  word-break: break-word;
+}
+.subtitle-panel span { color: var(--px-highlight); }
+
+/* Rodapé */
+.hud-bottom {
+  position: relative;
+  z-index: 60;
+  width: 100%;
+  max-width: 480px;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pixel-btn {
+  background: var(--dark-panel);
+  border: 3px solid var(--px-orange);
+  color: var(--px-orange);
+  padding: 14px 22px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0px var(--px-dim), 0 0 15px rgba(255, 106, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.08s, box-shadow 0.08s, background-color 0.2s;
+}
+.pixel-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px var(--px-dim);
+}
+.pixel-btn.recording {
+  background: var(--px-orange);
+  color: var(--black);
+  box-shadow: 0 0 24px var(--px-glow);
+  animation: pulse-border 1s infinite alternate;
+}
+@keyframes pulse-border {
+  from { border-color: var(--px-highlight); }
+  to { border-color: #fff; }
+}
+.pixel-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* Modal de Configuração de Chave */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.modal-box {
+  background: var(--dark-panel);
+  border: 3px solid var(--px-orange);
+  box-shadow: 6px 6px 0 var(--px-dim), 0 0 30px rgba(255,106,0,0.4);
+  padding: 20px;
+  max-width: 440px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-title {
+  font-size: 10px;
+  color: var(--px-highlight);
+  text-align: center;
+}
+.modal-desc {
+  font-size: 7px;
+  line-height: 1.6;
+  color: #bbb;
+}
+.modal-desc a {
+  color: var(--px-highlight);
+  text-decoration: underline;
+}
+.pixel-input {
+  width: 100%;
+  padding: 10px;
+  background: #000;
+  border: 2px solid var(--px-orange);
+  color: #fff;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  outline: none;
+}
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.pixel-btn-sm {
+  background: var(--dark-panel);
+  border: 2px solid var(--px-orange);
+  color: var(--px-orange);
+  padding: 8px 12px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  cursor: pointer;
+}
+.pixel-btn-sm.primary {
+  background: var(--px-orange);
+  color: #000;
 }
 </style>
 </head>
 <body>
-<div class="app" id="app">
-  <div class="face-wrap">
-    <svg class="face" id="face" viewBox="0 0 400 400">
-      <!-- Sobrancelhas -->
-      <path class="brow brow-left"  d="M 95 105 Q 135 88 175 105"/>
-      <path class="brow brow-right" d="M 225 105 Q 265 88 305 105"/>
-      <!-- Olhos -->
-      <ellipse class="eye eye-left"  cx="135" cy="175" rx="36" ry="50"/>
-      <circle class="glint glint-left" cx="122" cy="160" r="7"/>
-      <ellipse class="eye eye-right" cx="265" cy="175" rx="36" ry="50"/>
-      <circle class="glint glint-right" cx="252" cy="160" r="7"/>
-      <!-- Boca -->
-      <ellipse class="mouth" id="mouth" cx="200" cy="295" rx="58" ry="11"/>
-    </svg>
+
+<div class="crt-overlay"></div>
+<canvas id="bgCanvas"></canvas>
+
+<!-- HUD Top -->
+<div class="hud-top">
+  <div class="hud-left">
+    <div class="blink-dot"></div>
+    <span>LUX // GROQ-CORE</span>
   </div>
+  <div class="hud-right">
+    <div class="hud-status" id="statusLabel">STANDBY</div>
+    <button class="settings-btn" id="openSettingsBtn" title="Configurar Chave">⚙</button>
+  </div>
+</div>
 
-  <div class="tap-dot" id="tapDot"></div>
+<!-- Stage da Face -->
+<div class="stage" id="stage">
+  <div class="face-wrapper" id="faceWrapper">
+    <canvas id="faceCanvas" width="48" height="48"></canvas>
+  </div>
+</div>
 
-  <button class="mic-btn" id="micBtn" title="Pausar/Retomar">
-    <svg viewBox="0 0 24 24">
-      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
-    </svg>
+<!-- Legenda em Tempo Real -->
+<div class="subtitle-panel" id="subtitles">
+  > Toque em "INICIAR VOZ" para bater um papo.
+</div>
+
+<!-- Botão Inferior -->
+<div class="hud-bottom">
+  <button class="pixel-btn" id="micBtn">
+    <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zm7 9a1 1 0 0 0-2 0 5 5 0 0 1-10 0 1 1 0 0 0-2 0 7 7 0 0 0 6 6.92V20H8a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2h-3v-2.08A7 7 0 0 0 19 11z"/></svg>
+    <span id="btnText">INICIAR VOZ</span>
   </button>
 </div>
 
-<script type="module">
+<!-- Modal Config Chave Groq -->
+<div class="modal" id="settingsModal">
+  <div class="modal-box">
+    <div class="modal-title">CHAVE GROQ (GRATIS)</div>
+    <div class="modal-desc">
+      A Groq oferece **14.400 requisições 100% gratuitas por dia** e responde em milissegundos sem cair.<br><br>
+      Pegue sua chave grátis em 10 segundos em: <br>
+      <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>
+    </div>
+    <input type="password" id="groqKeyInput" class="pixel-input" placeholder="gsk_..." autocomplete="off">
+    <div class="modal-actions">
+      <button class="pixel-btn-sm" id="closeSettingsBtn">FECHAR</button>
+      <button class="pixel-btn-sm primary" id="saveKeyBtn">SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<script>
 // ============================================================
-// CONFIG
+// CONFIGURAÇÃO GROQ (ALTA VELOCIDADE & ESTABILIDADE MÁXIMA)
 // ============================================================
 const CONFIG = {
-  GROQ_API_KEY: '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',
-  GROQ_MODEL: 'openai/gpt-oss-120b',
-  SYSTEM_PROMPT: 'Você é Lux Ai, um assistente virtual amigável, descontraído e prestativo. Responda sempre em português brasileiro, de forma natural e conversacional. Seja bem conciso (máximo 2 a 3 frases), pois suas respostas serão lidas em voz alta. Não use markdown, listas, emojis ou formatação — apenas texto puro.'
+  // Você pode colar sua chave diretamente aqui se preferir:
+  DEFAULT_GROQ_KEY: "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",
+  // Llama 3.1 8B Instant é o mais rápido do planeta para voz (<300ms) e 100% gratuito
+  MODEL: "llama-3.1-8b-instant",
+  SYSTEM_PROMPT: "Você é Lux, um assistente virtual descolado, inteligente, sarcástico na medida certa e bem humorado. Responda em português brasileiro de forma ultra concisa (no máximo 2 frases curtas), pois suas falas serão lidas em voz alta. Nunca use markdown, emojis, asteriscos ou listas. Responda apenas com o texto falado puro."
 };
+
+function getGroqKey() {
+  return localStorage.getItem('lux_groq_api_key') || CONFIG.DEFAULT_GROQ_KEY;
+}
+
 // ============================================================
-
-const face = document.getElementById('face');
-const mouth = document.getElementById('mouth');
-const micBtn = document.getElementById('micBtn');
-const tapDot = document.getElementById('tapDot');
-const appEl = document.getElementById('app');
-
-let recognition = null;
-let messages = [];
-let isRecording = false;
-let isProcessing = false;
-let isSpeaking = false;
-let isPaused = false;
-let hasStarted = false;
-let mouthTimer = null;
-let blinkTimer = null;
-let mouthPhase = 0;
-
-// ============ FACE ============
-function setFaceState(state) {
-  face.classList.remove('listening', 'thinking', 'speaking');
-  if (state) face.classList.add(state);
+// SISTEMA DE ÁUDIO RETRÔ (8-BIT SOUND SYNTH)
+// ============================================================
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 }
+function playSfx(type) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
 
-function blink() {
-  const eyes = face.querySelectorAll('.eye');
-  eyes.forEach(e => {
-    e.dataset.origRy = e.getAttribute('ry');
-    e.setAttribute('ry', '5');
-  });
-  setTimeout(() => {
-    eyes.forEach(e => e.setAttribute('ry', e.dataset.origRy || '50'));
-  }, 130);
-}
-
-function scheduleBlink() {
-  clearTimeout(blinkTimer);
-  blinkTimer = setTimeout(() => {
-    blink();
-    if (Math.random() < 0.35) setTimeout(blink, 280);
-    scheduleBlink();
-  }, 2600 + Math.random() * 3200);
-}
-
-function startTalking() {
-  stopTalking();
-  mouthPhase = 0;
-  mouthTimer = setInterval(() => {
-    mouthPhase += 0.35;
-    const base = 1 + Math.abs(Math.sin(mouthPhase)) * 1.8;
-    const noise = Math.random() * 0.9;
-    mouth.style.transform = `scaleY(${(base + noise).toFixed(2)})`;
-  }, 110);
-}
-
-function stopTalking() {
-  if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
-  mouth.style.transform = '';
-}
-
-// ============ STT ============
-function setupRecognition() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    document.body.style.background = '#0a0a0a';
-    return false;
+  if (type === 'start') {
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.12);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } else if (type === 'think') {
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(587, now + 0.08);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+    osc.start(now);
+    osc.stop(now + 0.16);
+  } else if (type === 'speak') {
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.linearRampToValueAtTime(480, now + 0.07);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.linearRampToValueAtTime(0.001, now + 0.07);
+    osc.start(now);
+    osc.stop(now + 0.07);
   }
-  recognition = new SR();
-  recognition.lang = 'pt-BR';
-  recognition.continuous = true;
-  recognition.interimResults = true;
+}
 
-  recognition.onstart = () => {
-    isRecording = true;
-    if (!isSpeaking && !isProcessing) setFaceState('listening');
+// ============================================================
+// MOTOR PIXEL ART NATIVO (48x48 Grid Virtual)
+// ============================================================
+const canvas = document.getElementById('faceCanvas');
+const ctx = canvas.getContext('2d');
+
+const PALETTE = {
+  bg: '#050507',
+  orange: '#ff6a00',
+  glow: '#ff881a',
+  highlight: '#ffbe4d',
+  dim: '#471900'
+};
+
+const Face = {
+  mood: 'neutral',       // neutral, listening, thinking, happy, smug
+  eyeShape: 'normal',    // normal, wide, joy, half
+  mouthShape: 'closed',  // closed, talk_a, talk_o, smile, smirk, wave
+  blinkProgress: 0,
+  pupilX: 0,
+  pupilY: 0,
+  browOffsetL: 0,
+  browOffsetR: 0,
+};
+
+function drawPixel(x, y, color = PALETTE.orange) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+}
+
+function drawRect(x, y, w, h, color = PALETTE.orange) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function renderFace() {
+  ctx.clearRect(0, 0, 48, 48);
+
+  const isBlinking = Face.blinkProgress > 0.5;
+
+  // Sobrancelhas
+  const bL_y = 12 + Face.browOffsetL;
+  const bR_y = 12 + Face.browOffsetR;
+
+  if (Face.mood === 'thinking') {
+    drawRect(10, bL_y - 2, 9, 2, PALETTE.highlight);
+    drawRect(29, bR_y + 1, 9, 2, PALETTE.orange);
+  } else if (Face.mood === 'smug') {
+    drawRect(10, bL_y, 9, 2, PALETTE.orange);
+    drawRect(29, bR_y - 1, 9, 2, PALETTE.highlight);
+  } else if (Face.mood === 'listening') {
+    drawRect(10, bL_y - 2, 9, 2, PALETTE.highlight);
+    drawRect(29, bR_y - 2, 9, 2, PALETTE.highlight);
+  } else {
+    drawRect(10, bL_y, 9, 2, PALETTE.orange);
+    drawRect(29, bR_y, 9, 2, PALETTE.orange);
+  }
+
+  // Olhos
+  const renderEye = (cx, cy) => {
+    if (isBlinking) {
+      drawRect(cx - 4, cy + 2, 8, 2, PALETTE.orange);
+      return;
+    }
+
+    if (Face.eyeShape === 'joy') {
+      drawRect(cx - 4, cy + 2, 3, 2, PALETTE.orange);
+      drawRect(cx - 2, cy, 4, 2, PALETTE.highlight);
+      drawRect(cx + 1, cy + 2, 3, 2, PALETTE.orange);
+      return;
+    }
+
+    if (Face.eyeShape === 'half') {
+      drawRect(cx - 4, cy + 1, 8, 4, PALETTE.orange);
+      drawRect(cx - 2 + Face.pupilX, cy + 2 + Face.pupilY, 3, 3, PALETTE.highlight);
+      return;
+    }
+
+    if (Face.eyeShape === 'wide') {
+      drawRect(cx - 5, cy - 3, 10, 11, PALETTE.orange);
+      drawRect(cx - 3 + Face.pupilX, cy - 1 + Face.pupilY, 4, 4, PALETTE.highlight);
+      drawPixel(cx + 2, cy - 2, '#fff');
+      return;
+    }
+
+    // Normal
+    drawRect(cx - 4, cy - 2, 8, 9, PALETTE.orange);
+    drawRect(cx - 3 + Face.pupilX, cy - 1 + Face.pupilY, 3, 4, PALETTE.highlight);
+    drawPixel(cx - 3 + Face.pupilX, cy - 1 + Face.pupilY, '#ffffff');
   };
 
-  recognition.onresult = (event) => {
-    let final = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) final += event.results[i][0].transcript;
+  renderEye(14, 18);
+  renderEye(34, 18);
+
+  // Boca
+  const mx = 24;
+  const my = 34;
+
+  switch (Face.mouthShape) {
+    case 'closed':
+      drawRect(mx - 5, my, 10, 2, PALETTE.orange);
+      break;
+
+    case 'smile':
+      drawRect(mx - 6, my - 1, 2, 2, PALETTE.orange);
+      drawRect(mx - 4, my, 8, 2, PALETTE.highlight);
+      drawRect(mx + 4, my - 1, 2, 2, PALETTE.orange);
+      break;
+
+    case 'smirk':
+      drawRect(mx - 4, my + 1, 5, 2, PALETTE.orange);
+      drawRect(mx + 1, my, 4, 2, PALETTE.highlight);
+      drawRect(mx + 4, my - 2, 2, 2, PALETTE.highlight);
+      break;
+
+    case 'talk_a':
+      drawRect(mx - 6, my - 2, 12, 6, PALETTE.orange);
+      drawRect(mx - 4, my - 1, 8, 4, PALETTE.bg);
+      drawRect(mx - 2, my + 1, 4, 2, PALETTE.dim);
+      break;
+
+    case 'talk_o':
+      drawRect(mx - 4, my - 2, 8, 7, PALETTE.orange);
+      drawRect(mx - 2, my - 1, 4, 5, PALETTE.bg);
+      break;
+
+    case 'wave':
+      drawRect(mx - 6, my, 4, 2, PALETTE.orange);
+      drawRect(mx - 2, my + 1, 4, 2, PALETTE.orange);
+      drawRect(mx + 2, my, 4, 2, PALETTE.highlight);
+      break;
+  }
+}
+
+// ============================================================
+// MOVIMENTAÇÃO ORGÂNICA PELA TELA
+// ============================================================
+const faceWrapper = document.getElementById('faceWrapper');
+let wanderX = 0, wanderY = 0;
+let targetX = 0, targetY = 0;
+let rotZ = 0, targetRot = 0;
+let floatTime = 0;
+
+window.addEventListener('pointermove', (e) => {
+  const normX = (e.clientX / window.innerWidth) - 0.5;
+  const normY = (e.clientY / window.innerHeight) - 0.5;
+  Face.pupilX = Math.round(normX * 2);
+  Face.pupilY = Math.round(normY * 2);
+});
+
+function animate() {
+  floatTime += 0.04;
+
+  if (Math.random() < 0.018) {
+    targetX = (Math.random() - 0.5) * 60;
+    targetY = (Math.random() - 0.5) * 40;
+    targetRot = (Math.random() - 0.5) * 7;
+  }
+
+  wanderX += (targetX - wanderX) * 0.04;
+  wanderY += (targetY - wanderY) * 0.04;
+  rotZ += (targetRot - rotZ) * 0.04;
+
+  const floatOffsetY = Math.sin(floatTime) * 9;
+  const floatOffsetX = Math.cos(floatTime * 0.7) * 4;
+
+  faceWrapper.style.transform = `translate(${wanderX + floatOffsetX}px, ${wanderY + floatOffsetY}px) rotate(${rotZ}deg)`;
+
+  renderFace();
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// Piscar orgânico
+function triggerBlink() {
+  Face.blinkProgress = 1;
+  setTimeout(() => { Face.blinkProgress = 0; }, 120);
+  if (Math.random() < 0.25) {
+    setTimeout(() => {
+      Face.blinkProgress = 1;
+      setTimeout(() => { Face.blinkProgress = 0; }, 120);
+    }, 240);
+  }
+  scheduleNextBlink();
+}
+function scheduleNextBlink() {
+  setTimeout(triggerBlink, 2000 + Math.random() * 3200);
+}
+scheduleNextBlink();
+
+function setMood(mood) {
+  Face.mood = mood;
+  if (mood === 'listening') {
+    Face.eyeShape = 'wide';
+    Face.mouthShape = 'closed';
+    Face.browOffsetL = -2;
+    Face.browOffsetR = -2;
+  } else if (mood === 'thinking') {
+    Face.eyeShape = 'half';
+    Face.mouthShape = 'wave';
+    Face.browOffsetL = -3;
+    Face.browOffsetR = 1;
+  } else if (mood === 'happy') {
+    Face.eyeShape = 'joy';
+    Face.mouthShape = 'smile';
+    Face.browOffsetL = -1;
+    Face.browOffsetR = -1;
+  } else if (mood === 'smug') {
+    Face.eyeShape = 'half';
+    Face.mouthShape = 'smirk';
+    Face.browOffsetL = 0;
+    Face.browOffsetR = -2;
+  } else {
+    Face.eyeShape = 'normal';
+    Face.mouthShape = 'closed';
+    Face.browOffsetL = 0;
+    Face.browOffsetR = 0;
+  }
+}
+
+// Lip-Sync dinâmico
+let mouthInterval = null;
+function startTalkingAnim() {
+  stopTalkingAnim();
+  const mouthShapes = ['talk_a', 'talk_o', 'smile', 'closed'];
+  mouthInterval = setInterval(() => {
+    Face.mouthShape = mouthShapes[Math.floor(Math.random() * mouthShapes.length)];
+  }, 110);
+}
+function stopTalkingAnim() {
+  if (mouthInterval) clearInterval(mouthInterval);
+  Face.mouthShape = 'closed';
+}
+
+// Fundo de partículas
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let particles = [];
+
+function resizeBg() {
+  bgCanvas.width = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+  particles = Array.from({ length: 24 }, () => ({
+    x: Math.random() * bgCanvas.width,
+    y: Math.random() * bgCanvas.height,
+    speed: 0.3 + Math.random() * 0.7,
+    size: Math.random() > 0.6 ? 2 : 1
+  }));
+}
+window.addEventListener('resize', resizeBg);
+resizeBg();
+
+function renderBgParticles() {
+  bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+  bgCtx.fillStyle = 'rgba(255, 106, 0, 0.22)';
+  particles.forEach(p => {
+    p.y -= p.speed;
+    if (p.y < 0) { p.y = bgCanvas.height; p.x = Math.random() * bgCanvas.width; }
+    bgCtx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+  });
+  requestAnimationFrame(renderBgParticles);
+}
+requestAnimationFrame(renderBgParticles);
+
+// ============================================================
+// STT, TTS E CHAMADA GROQ DE ULTRA BAIXA LATÊNCIA
+// ============================================================
+const micBtn = document.getElementById('micBtn');
+const btnText = document.getElementById('btnText');
+const statusLabel = document.getElementById('statusLabel');
+const subtitles = document.getElementById('subtitles');
+
+let recognition = null;
+let isStarted = false;
+let isBusy = false;
+let conversationHistory = [];
+
+function setupSpeech() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    subtitles.innerHTML = "<span>ERRO:</span> Reconhecimento de voz não suportado pelo browser.";
+    return false;
+  }
+  recognition = new SpeechRec();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+
+  recognition.onstart = () => {
+    micBtn.classList.add('recording');
+    btnText.textContent = "OUVINDO...";
+    statusLabel.textContent = "ESCUTANDO";
+    setMood('listening');
+    playSfx('start');
+  };
+
+  recognition.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    if (text.trim()) {
+      handleQuery(text.trim());
     }
-    if (final.trim()) handleUserSpeech(final.trim());
   };
 
   recognition.onerror = (e) => {
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    console.warn('Recognition error:', e.error);
+    if (e.error === 'no-speech') {
+      restartListen();
+      return;
+    }
+    restartListen();
   };
 
   recognition.onend = () => {
-    isRecording = false;
-    if (hasStarted && !isPaused && !isProcessing && !isSpeaking) {
-      setTimeout(() => { try { recognition.start(); } catch(e) {} }, 250);
-    } else if (!isSpeaking && !isProcessing && !isPaused) {
-      setFaceState(null);
+    micBtn.classList.remove('recording');
+    if (!isBusy && isStarted) {
+      restartListen();
     }
   };
 
   return true;
 }
 
-function startListening() {
-  if (!recognition || isRecording || isPaused) return;
-  try { recognition.start(); } catch(e) {}
-}
-
-function stopListening() {
-  if (recognition && isRecording) { try { recognition.stop(); } catch(e) {} }
-}
-
-// ============ TTS (voz masculina) ============
-let cachedVoice = null;
-
-function pickMalePtVoice() {
-  if (cachedVoice) return cachedVoice;
-  const voices = window.speechSynthesis.getVoices();
-  if (!voices.length) return null;
-
-  const pt = voices.filter(v => v.lang.toLowerCase().startsWith('pt'));
-  if (!pt.length) return null;
-
-  const malePatterns = [
-    /daniel/i, /antonio/i, /antônio/i, /felipe/i, /thiago/i, /marcos/i,
-    /ricardo/i, /paulo/i, /joão/i, /joao/i, /pedro/i, /lucas/i, /bruno/i,
-    /male/i, /masculino/i, /homem/i
-  ];
-  for (const p of malePatterns) {
-    const v = pt.find(x => p.test(x.name));
-    if (v) { cachedVoice = v; return v; }
-  }
-  const local = pt.find(v => v.localService);
-  cachedVoice = local || pt[0];
-  return cachedVoice;
+function restartListen() {
+  if (!isStarted || isBusy) return;
+  setTimeout(() => {
+    try { recognition.start(); } catch(e) {}
+  }, 350);
 }
 
 function speak(text) {
@@ -310,133 +737,185 @@ function speak(text) {
     if (!('speechSynthesis' in window)) { resolve(); return; }
     window.speechSynthesis.cancel();
 
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'pt-BR';
-    u.pitch = 0.55;  // grave / masculino
-    u.rate = 1.0;
-    u.volume = 1;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'pt-BR';
+    utter.rate = 1.05;
+    utter.pitch = 0.75; // Tom grave e firme
 
-    const v = pickMalePtVoice();
-    if (v) u.voice = v;
+    const voices = window.speechSynthesis.getVoices();
+    const ptVoices = voices.filter(v => v.lang.toLowerCase().startsWith('pt'));
+    const maleVoice = ptVoices.find(v => /daniel|antonio|felipe|ricardo|pedro|homem|male/i.test(v.name));
+    if (maleVoice) utter.voice = maleVoice;
 
-    isSpeaking = true;
-    setFaceState('speaking');
-    startTalking();
+    utter.onstart = () => {
+      statusLabel.textContent = "FALANDO";
+      startTalkingAnim();
+      playSfx('speak');
+    };
 
-    u.onend = () => { isSpeaking = false; stopTalking(); setFaceState(null); resolve(); };
-    u.onerror = () => { isSpeaking = false; stopTalking(); setFaceState(null); resolve(); };
+    utter.onend = () => {
+      stopTalkingAnim();
+      setMood('neutral');
+      resolve();
+    };
 
-    window.speechSynthesis.speak(u);
+    utter.onerror = () => {
+      stopTalkingAnim();
+      setMood('neutral');
+      resolve();
+    };
+
+    window.speechSynthesis.speak(utter);
   });
 }
 
-// ============ FLUXO PRINCIPAL ============
-async function handleUserSpeech(text) {
-  if (isProcessing || !text.trim()) return;
-  isProcessing = true;
-  stopListening();
-  setFaceState('thinking');
-  stopTalking();
-
-  messages.push({ role: 'user', content: text });
-
-  try {
-    const reply = await askGroq();
-    messages.push({ role: 'assistant', content: reply });
-    await speak(reply);
-  } catch (e) {
-    console.error(e);
-    await speak('Desculpa, tive um problema aqui. Pode repetir?');
-  } finally {
-    isProcessing = false;
-    setFaceState(null);
-    if (!isPaused && hasStarted) setTimeout(() => startListening(), 350);
+// Chamada Direta e Ultrarrápida da Groq
+async function askGroq(userText) {
+  const apiKey = getGroqKey();
+  if (!apiKey) {
+    throw new Error("Chave da Groq não configurada.");
   }
-}
 
-async function askGroq() {
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
+  conversationHistory.push({ role: 'user', content: userText });
+  if (conversationHistory.length > 8) conversationHistory = conversationHistory.slice(-8);
+
+  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${CONFIG.GROQ_API_KEY}`
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey.trim()}`
     },
     body: JSON.stringify({
-      model: CONFIG.GROQ_MODEL,
+      model: CONFIG.MODEL,
       messages: [
-        { role: 'system', content: CONFIG.SYSTEM_PROMPT },
-        ...messages.slice(-10)
+        { role: "system", content: CONFIG.SYSTEM_PROMPT },
+        ...conversationHistory
       ],
-      temperature: 0.7,
-      max_tokens: 180
+      temperature: 0.6,
+      max_tokens: 120
     })
   });
+
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`${res.status}: ${err}`);
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error?.message || `Erro HTTP ${res.status}`);
   }
+
   const data = await res.json();
-  return data.choices[0].message.content.trim();
+  const reply = data.choices[0].message.content.trim();
+  conversationHistory.push({ role: 'assistant', content: reply });
+  return reply;
 }
 
-// ============ INICIALIZAÇÃO ============
-function init() {
-  scheduleBlink();
+async function handleQuery(userQuery) {
+  isBusy = true;
+  recognition.stop();
+  setMood('thinking');
+  statusLabel.textContent = "PENSANDO";
+  subtitles.innerHTML = `> "<span>${userQuery}</span>"`;
+  playSfx('think');
+
+  try {
+    const reply = await askGroq(userQuery);
+
+    // Expressões de acordo com o texto
+    if (/kkk|haha|engraçado|piada|rsrs/i.test(reply)) {
+      setMood('happy');
+    } else if (/fácil|óbvio|claro|moleza|certeza/i.test(reply)) {
+      setMood('smug');
+    } else {
+      setMood('neutral');
+    }
+
+    subtitles.innerHTML = `> ${reply}`;
+    await speak(reply);
+  } catch (err) {
+    console.error(err);
+    let errMsg = "Tive um problema na conexão. Pode repetir?";
+    if (err.message.includes("401") || err.message.includes("chave")) {
+      errMsg = "Chave da Groq inválida. Clique na engrenagem acima.";
+      openSettings();
+    }
+    subtitles.innerHTML = `> <span>${errMsg}</span>`;
+    await speak(errMsg);
+  } finally {
+    isBusy = false;
+    btnText.textContent = "OUVINDO...";
+    statusLabel.textContent = "STANDBY";
+    setMood('neutral');
+    restartListen();
+  }
+}
+
+// ============================================================
+// CONTROLE DO MODAL DE CONFIGURAÇÃO
+// ============================================================
+const settingsModal = document.getElementById('settingsModal');
+const groqKeyInput = document.getElementById('groqKeyInput');
+
+function openSettings() {
+  groqKeyInput.value = localStorage.getItem('lux_groq_api_key') || '';
+  settingsModal.classList.add('open');
+}
+function closeSettings() {
+  settingsModal.classList.remove('open');
+}
+
+document.getElementById('openSettingsBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  openSettings();
+});
+document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+document.getElementById('saveKeyBtn').addEventListener('click', () => {
+  const val = groqKeyInput.value.trim();
+  if (val) {
+    localStorage.setItem('lux_groq_api_key', val);
+    subtitles.innerHTML = "> Chave Groq salva com sucesso!";
+  } else {
+    localStorage.removeItem('lux_groq_api_key');
+    subtitles.innerHTML = "> Usando chave padrão.";
+  }
+  closeSettings();
+});
+
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
+function startLux() {
+  if (isStarted) return;
+  initAudio();
+  if (!setupSpeech()) return;
+
+  isStarted = true;
+  subtitles.innerHTML = "> Sistema online. Fale comigo!";
 
   if (window.speechSynthesis) {
-    window.speechSynthesis.getVoices();
-    window.speechSynthesis.onvoiceschanged = () => { cachedVoice = null; pickMalePtVoice(); };
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
   }
 
-  if (!setupRecognition()) return;
-
-  const start = () => {
-    if (hasStarted) return;
-    hasStarted = true;
-    tapDot.classList.add('hidden');
-    micBtn.classList.add('visible', 'active');
-
-    // Desbloqueia áudio no iOS
-    if (window.speechSynthesis) {
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0;
-      window.speechSynthesis.speak(u);
-    }
-
-    // Desbloqueia microfone no iOS
-    if (navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ audio: true })
-        .then(s => s.getTracks().forEach(t => t.stop()))
-        .catch(() => {});
-    }
-
-    startListening();
-  };
-
-  document.body.addEventListener('click', start);
-  document.body.addEventListener('touchstart', start, { passive: true });
-
-  micBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!hasStarted) return;
-    if (isPaused) {
-      isPaused = false;
-      micBtn.classList.remove('paused');
-      micBtn.classList.add('active');
-      startListening();
-    } else {
-      isPaused = true;
-      micBtn.classList.add('paused');
-      micBtn.classList.remove('active');
-      stopListening();
-      window.speechSynthesis?.cancel();
-      stopTalking();
-      setFaceState(null);
-    }
-  });
+  try { recognition.start(); } catch(e) {}
 }
 
-init();
+micBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!isStarted) {
+    startLux();
+  } else {
+    window.speechSynthesis.cancel();
+    stopTalkingAnim();
+    isBusy = false;
+    recognition.abort();
+    setTimeout(() => { try { recognition.start(); } catch(e){} }, 250);
+  }
+});
+
+// Carregar vozes do browser antecipadamente
+if (window.speechSynthesis) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
 </script>
 </body>
 </html>

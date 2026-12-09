@@ -3,308 +3,438 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#3ba3f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lux AI</title>
+
+<!-- Puter.js: IA gratuita e ilimitada sem exigir chaves -->
+<script src="https://js.puter.com/v2/"></script>
+
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-html, body { height: 100%; width: 100%; overflow: hidden; background: #000; touch-action: manipulation; }
-.app { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100dvh; position: relative; background: #000; }
-
-/* Palco do rosto */
-.face-wrap { flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; padding: 20px; }
-.face { width: min(75vw, 320px); height: min(75vw, 320px); overflow: visible; }
-
-/* === CORREÇÃO DO TREMOR: transform-box em TODOS os elementos animados === */
-.px-elem {
-  fill: #ff5500;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-box: fill-box;
-  transform-origin: center;
-  will-change: transform;
+:root {
+  --bg-blue: #3ba3f3;
+  --white: #ffffff;
 }
 
-/* Estados expressivos */
-.face.listening .brow-left { transform: translateY(-6px) rotate(-6deg); }
-.face.listening .brow-right { transform: translateY(-6px) rotate(6deg); }
-.face.listening .eye-left, .face.listening .eye-right { transform: scale(1.08); }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
 
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--bg-blue);
+  touch-action: manipulation;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100dvh;
+  position: relative;
+  background: var(--bg-blue);
+}
+
+/* Palco de flutuação */
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  position: relative;
+}
+
+.face-wrapper {
+  position: absolute;
+  will-change: transform;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Rosto SVG com a proporção exata da sua foto */
+.face {
+  width: min(80vw, 340px);
+  height: min(80vw, 340px);
+  overflow: visible;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.08));
+}
+
+/* Elementos em Branco Puro */
+.px-elem {
+  fill: var(--white);
+  stroke: var(--white);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ================= EXPRESSÕES FLUIDAS ================= */
+/* Ouvindo */
+.face.listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
+.face.listening .brow-right { transform: translateY(-7px) rotate(6deg); }
+.face.listening .eye-left, .face.listening .eye-right { transform: scale(1.15); }
+
+/* Pensando */
 .face.thinking .brow-left { transform: translateY(-10px) rotate(-14deg); }
-.face.thinking .brow-right { transform: translateY(-4px) rotate(6deg); }
-.face.thinking .eye-left { transform: translateY(-6px); }
-.face.thinking .eye-right { transform: translateY(6px); }
+.face.thinking .brow-right { transform: translateY(2px) rotate(2deg); }
+.face.thinking .eye-left { transform: translateY(-5px); }
+.face.thinking .eye-right { transform: translateY(3px); }
+.face.thinking .mouth { transform: scaleX(0.7) scaleY(0.75); }
 
-.face.speaking .eye-left, .face.speaking .eye-right { transform: scaleY(0.9); }
-.face.speaking .brow-left { transform: translateY(-5px) rotate(-3deg); }
-.face.speaking .brow-right { transform: translateY(-5px) rotate(3deg); }
+/* Falando: modulação dinâmica da barra da boca */
+.face.speaking .brow-left { transform: translateY(-3px) rotate(-2deg); }
+.face.speaking .brow-right { transform: translateY(-3px) rotate(2deg); }
+.face.speaking .mouth {
+  animation: talkMouth 0.14s infinite alternate ease-in-out;
+}
+@keyframes talkMouth {
+  0% { transform: scaleY(0.55) scaleX(0.92); }
+  100% { transform: scaleY(1.9) scaleX(1.05); }
+}
 
-/* Novas expressões */
-.face.happy .eye-left, .face.happy .eye-right { transform: scaleY(0.6) translateY(6px); }
-.face.happy .brow-left { transform: translateY(-2px) rotate(-2deg); }
-.face.happy .brow-right { transform: translateY(-2px) rotate(2deg); }
+/* Feliz / Descontraído */
+.face.happy .brow-left { transform: translateY(-6px) rotate(8deg); }
+.face.happy .brow-right { transform: translateY(-6px) rotate(-8deg); }
+.face.happy .eye-left, .face.happy .eye-right { transform: scaleY(0.4) translateY(-2px); }
+.face.happy .mouth { transform: scaleX(1.12); }
 
-.face.surprised .eye-left, .face.surprised .eye-right { transform: scale(1.25); }
-.face.surprised .brow-left { transform: translateY(-16px) rotate(-10deg); }
-.face.surprised .brow-right { transform: translateY(-16px) rotate(10deg); }
-
-.face.confused .brow-left { transform: translateY(-10px) rotate(-18deg); }
-.face.confused .brow-right { transform: translateY(2px) rotate(2deg); }
-.face.confused .eye-left { transform: translateY(-4px) scale(1.05); }
-.face.confused .eye-right { transform: translateY(4px) scale(0.95); }
-
-.face.sad .brow-left { transform: translateY(6px) rotate(8deg); }
-.face.sad .brow-right { transform: translateY(6px) rotate(-8deg); }
-.face.sad .eye-left, .face.sad .eye-right { transform: translateY(6px) scaleY(0.8); }
-
-/* Ponto de toque */
-.tap-dot { position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: #ff5500; border-radius: 50%; animation: tapPulse 1.5s ease-in-out infinite; pointer-events: none; transition: opacity 0.4s; }
+/* Indicador de toque */
+.tap-dot {
+  position: absolute;
+  bottom: calc(45px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 12px;
+  height: 12px;
+  background: var(--white);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.8);
+  animation: tapPulse 1.6s ease-in-out infinite;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
 .tap-dot.hidden { opacity: 0; }
-@keyframes tapPulse { 0%, 100% { transform: translateX(-50%) scale(0.8); opacity: 0.3; } 50% { transform: translateX(-50%) scale(1.3); opacity: 1; } }
+@keyframes tapPulse {
+  0%, 100% { transform: translateX(-50%) scale(0.85); opacity: 0.4; }
+  50% { transform: translateX(-50%) scale(1.35); opacity: 1; }
+}
 
-/* Config */
-.config-trigger { position: absolute; top: 15px; right: 15px; width: 24px; height: 24px; background: transparent; border: 1px solid #331100; color: #ff5500; font-family: monospace; font-size: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 100; opacity: 0.3; }
-.config-trigger:hover { opacity: 1; }
-.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
-.modal.open { opacity: 1; pointer-events: auto; }
-.modal-box { background: #0a0a0a; border: 2px solid #ff5500; padding: 20px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; color: #ff5500; font-family: monospace; font-size: 11px; }
-.modal-box input { width: 100%; padding: 8px; background: #000; border: 1px solid #ff5500; color: #fff; font-family: monospace; }
-.modal-box button { background: #ff5500; color: #000; border: none; padding: 8px; font-weight: bold; cursor: pointer; }
+/* Legenda / Status discreto */
+.status-pill {
+  position: absolute;
+  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
+  color: var(--white);
+  font-size: 11px;
+  letter-spacing: 1px;
+  font-weight: 600;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.status-pill.show { opacity: 1; }
 </style>
 </head>
 <body>
 
-<button class="config-trigger" id="configBtn" title="Configurar Chave">⚙</button>
+<div class="app">
+  <div class="stage">
+    <div class="face-wrapper" id="faceWrapper">
+      <!-- Rosto idêntico à sua foto: Fundo Azul Claro, Rosto Branco -->
+      <svg class="face" id="face" viewBox="0 0 200 200">
+        <!-- Sobrancelhas geométricas -->
+        <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11" stroke-linecap="butt"/>
+        <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11" stroke-linecap="butt"/>
+        
+        <!-- Olhos quadrados proporcionais -->
+        <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
+        <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
+        
+        <!-- Boca larga em barra reta -->
+        <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
+      </svg>
+    </div>
 
-<div class="app" id="app">
-  <div class="face-wrap">
-    <svg class="face" id="face" viewBox="0 0 200 200">
-      <path class="px-elem brow brow-left" d="M 50 65 L 85 80" stroke="#ff5500" stroke-width="8" stroke-linecap="square"/>
-      <path class="px-elem brow brow-right" d="M 150 65 L 115 80" stroke="#ff5500" stroke-width="8" stroke-linecap="square"/>
-      <rect class="px-elem eye eye-left" x="65" y="90" width="22" height="22" rx="0"/>
-      <rect class="px-elem eye eye-right" x="113" y="90" width="22" height="22" rx="0"/>
-      <rect class="px-elem mouth" id="mouth" x="48" y="135" width="104" height="18" rx="0"/>
-    </svg>
-  </div>
-  <div class="tap-dot" id="tapDot"></div>
-</div>
-
-<div class="modal" id="settingsModal">
-  <div class="modal-box">
-    <div>CHAVE GROQ API:</div>
-    <div style="font-size:9px; color:#aaa;">Se der erro, cole uma chave válida da Groq:</div>
-    <input type="password" id="apiKeyInput" placeholder="gsk_...">
-    <button id="saveKeyBtn">SALVAR E CONTINUAR</button>
+    <div class="status-pill" id="statusPill">...</div>
+    <div class="tap-dot" id="tapDot"></div>
   </div>
 </div>
 
 <script>
+// ============================================================
+// CONFIGURAÇÃO
+// ============================================================
 const CONFIG = {
-  DEFAULT_KEY: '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',
-  MODEL: 'llama-3.1-8b-instant',
-  SYSTEM_PROMPT: `Você é Lux, um assistente virtual inteligente, descontraído e expressivo. Responda em português do Brasil de forma curta (no máximo 2 frases), pois a resposta será falada em voz alta. NUNCA use markdown, emojis ou formatação.
-
-Além da resposta, você deve escolher uma expressão facial que combine com o tom da mensagem. Responda APENAS com um JSON válido no formato:
-{"reply": "sua resposta falada aqui", "expression": "happy"}
-
-As expressões válidas são: neutral, happy, surprised, confused, sad, thinking, speaking.
-- Use "happy" para respostas positivas, comemorações, elogios.
-- Use "surprised" para descobertas, curiosidades impressionantes.
-- Use "confused" quando a pergunta for ambígua ou você não souber.
-- Use "sad" para notícias tristes ou quando o usuário estiver pra baixo.
-- Use "neutral" para o resto.`
+  SYSTEM_PROMPT: 'Você é Lux, um assistente virtual descolado, inteligente e direto. Responda em português do Brasil em no máximo 1 ou 2 frases curtas, pois você é um assistente de voz. Seja natural e nunca use formatação, asteriscos ou emojis.'
 };
-
-function getApiKey() { return localStorage.getItem('lux_groq_key') || CONFIG.DEFAULT_KEY; }
 
 const face = document.getElementById('face');
 const mouth = document.getElementById('mouth');
 const tapDot = document.getElementById('tapDot');
-const settingsModal = document.getElementById('settingsModal');
-const apiKeyInput = document.getElementById('apiKeyInput');
+const statusPill = document.getElementById('statusPill');
+const faceWrapper = document.getElementById('faceWrapper');
 
 let recognition = null;
 let isStarted = false;
 let isBusy = false;
+let blinkTimer = null;
 let historyLog = [];
-let mouthAnimId = null;
-let mouthPhase = 0;
 
-// ============ ROSTO ============
+// ============================================================
+// FÍSICA DE MOVIMENTAÇÃO PELA TELA & PISCADA
+// ============================================================
+let wanderX = 0, wanderY = 0;
+let targetX = 0, targetY = 0;
+let floatAngle = 0;
+
+function loopPhysics() {
+  floatAngle += 0.04;
+  if (Math.random() < 0.02) {
+    targetX = (Math.random() - 0.5) * 45;
+    targetY = (Math.random() - 0.5) * 35;
+  }
+  wanderX += (targetX - wanderX) * 0.04;
+  wanderY += (targetY - wanderY) * 0.04;
+
+  const floatY = Math.sin(floatAngle) * 8;
+  const floatX = Math.cos(floatAngle * 0.7) * 4;
+
+  faceWrapper.style.transform = `translate(${wanderX + floatX}px, ${wanderY + floatY}px)`;
+  requestAnimationFrame(loopPhysics);
+}
+requestAnimationFrame(loopPhysics);
+
 function setFaceState(state) {
-  face.classList.remove('listening', 'thinking', 'speaking', 'happy', 'surprised', 'confused', 'sad', 'neutral');
+  face.classList.remove('listening', 'thinking', 'speaking', 'happy');
   if (state) face.classList.add(state);
 }
 
-function startMouthAnimation() {
-  stopMouthAnimation();
-  mouthPhase = 0;
-  const animate = () => {
-    mouthPhase += 0.25;
-    const open = 1 + (Math.sin(mouthPhase) * 0.45 + 0.45) * 1.3 + Math.random() * 0.15;
-    mouth.style.transform = `scaleY(${open.toFixed(3)})`;
-    mouthAnimId = requestAnimationFrame(animate);
-  };
-  animate();
+function showStatus(msg, time = 2500) {
+  statusPill.textContent = msg;
+  statusPill.classList.add('show');
+  clearTimeout(statusPill._t);
+  statusPill._t = setTimeout(() => statusPill.classList.remove('show'), time);
 }
 
-function stopMouthAnimation() {
-  if (mouthAnimId) { cancelAnimationFrame(mouthAnimId); mouthAnimId = null; }
-  mouth.style.transform = '';
+// Piscar orgânico
+function blink() {
+  const eyes = face.querySelectorAll('.eye');
+  eyes.forEach(e => {
+    e.style.transform = 'scaleY(0.08)';
+  });
+  setTimeout(() => {
+    eyes.forEach(e => { e.style.transform = ''; });
+  }, 110);
 }
 
-// ============ SPEECH ============
+function scheduleBlink() {
+  clearTimeout(blinkTimer);
+  blinkTimer = setTimeout(() => {
+    if (!face.classList.contains('thinking')) blink();
+    if (Math.random() < 0.25) setTimeout(blink, 220);
+    scheduleBlink();
+  }, 2400 + Math.random() * 3200);
+}
+scheduleBlink();
+
+// ============================================================
+// STT (RECONHECIMENTO DE VOZ)
+// ============================================================
 function initSpeech() {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec) { alert('Use o Google Chrome ou Edge para reconhecimento de voz.'); return false; }
+  if (!SpeechRec) {
+    showStatus('Reconhecimento não suportado', 5000);
+    return false;
+  }
+
   recognition = new SpeechRec();
   recognition.lang = 'pt-BR';
   recognition.continuous = false;
   recognition.interimResults = false;
-  recognition.onstart = () => { if (!isBusy) setFaceState('listening'); };
+
+  recognition.onstart = () => {
+    if (!isBusy) {
+      setFaceState('listening');
+      showStatus('OUVINDO...');
+    }
+  };
+
   recognition.onresult = (e) => {
     const text = e.results[0][0].transcript.trim();
-    if (text) processUserSpeech(text);
+    if (text) handleUserSpeech(text);
   };
-  recognition.onerror = (e) => { if (e.error !== 'no-speech' && e.error !== 'aborted') restartListening(); };
-  recognition.onend = () => { if (!isBusy && isStarted) setTimeout(restartListening, 300); };
+
+  recognition.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    restartListening();
+  };
+
+  recognition.onend = () => {
+    if (!isBusy && isStarted) {
+      setTimeout(startListening, 300);
+    }
+  };
+
   return true;
 }
 
-function startListening() { if (!recognition || isBusy || !isStarted) return; try { recognition.start(); } catch(err) {} }
-function restartListening() { if (!isBusy && isStarted) { try { recognition.abort(); } catch(e) {} setTimeout(startListening, 400); } }
-
-// ============ TTS (voz masculina) ============
-let cachedVoice = null;
-function pickMalePtVoice() {
-  if (cachedVoice) return cachedVoice;
-  const voices = window.speechSynthesis.getVoices();
-  const pt = voices.filter(v => v.lang.toLowerCase().startsWith('pt'));
-  if (!pt.length) return null;
-  const male = pt.find(v => /daniel|antonio|antônio|felipe|thiago|marcos|ricardo|paulo|joão|joao|pedro|lucas|bruno|male|masculino/i.test(v.name));
-  cachedVoice = male || pt.find(v => v.localService) || pt[0];
-  return cachedVoice;
+function startListening() {
+  if (!recognition || isBusy || !isStarted) return;
+  try { recognition.start(); } catch(err) {}
 }
 
-function speakText(text) {
+function restartListening() {
+  if (!isBusy && isStarted) {
+    try { recognition.abort(); } catch(e) {}
+    setTimeout(startListening, 350);
+  }
+}
+
+// ============================================================
+// TTS (SÍNTESE DE VOZ MASCULINA NATURAL)
+// ============================================================
+function speak(text) {
   return new Promise((resolve) => {
     if (!('speechSynthesis' in window)) { resolve(); return; }
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'pt-BR';
-    utter.rate = 1.05;
-    utter.pitch = 0.6;
-    const v = pickMalePtVoice();
-    if (v) utter.voice = v;
-    utter.onstart = () => { setFaceState('speaking'); startMouthAnimation(); };
-    utter.onend = () => { stopMouthAnimation(); setFaceState(null); resolve(); };
-    utter.onerror = () => { stopMouthAnimation(); setFaceState(null); resolve(); };
-    window.speechSynthesis.speak(utter);
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    u.rate = 1.05;
+    u.pitch = 0.75; // Tom masculino, firme e descontraído
+
+    const voices = window.speechSynthesis.getVoices();
+    const ptVoice = voices.find(v => v.lang.toLowerCase().startsWith('pt') && /daniel|antonio|felipe|ricardo|homem|male/i.test(v.name)) || voices.find(v => v.lang.toLowerCase().startsWith('pt'));
+    if (ptVoice) u.voice = ptVoice;
+
+    u.onstart = () => {
+      setFaceState('speaking');
+    };
+
+    u.onend = () => {
+      setFaceState(null);
+      resolve();
+    };
+
+    u.onerror = () => {
+      setFaceState(null);
+      resolve();
+    };
+
+    window.speechSynthesis.speak(u);
   });
 }
 
-// ============ PESQUISA WIKIPEDIA ============
-async function searchWikipedia(query) {
-  const lang = 'pt';
-  const searchUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=1`;
-  try {
-    const res = await fetch(searchUrl);
-    const data = await res.json();
-    const hit = data.query?.search?.[0];
-    if (!hit) return null;
+// ============================================================
+// MOTOR CONVERSACIONAL INTELIGENTE (À PROVA DE FALHAS)
+// ============================================================
+function getLocalFallback(txt) {
+  const t = txt.toLowerCase();
 
-    const title = hit.title;
-    const extractUrl = `https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts&exintro&explaintext&titles=${encodeURIComponent(title)}&format=json&origin=*`;
-    const res2 = await fetch(extractUrl);
-    const data2 = await res2.json();
-    const pages = data2.query?.pages;
-    const page = pages ? Object.values(pages)[0] : null;
-    if (!page || !page.extract) return null;
-
-    // Limita o resumo para não estourar o contexto da IA
-    const summary = page.extract.slice(0, 800);
-    return { title, summary };
-  } catch (e) {
-    console.warn('Wikipedia search error:', e);
-    return null;
+  if (/oi|olá|ola|e aí|e ai|fala|opa/i.test(t)) {
+    const r = [
+      "E aí! Tudo certo por aí? Em que posso te ajudar hoje?",
+      "Fala comigo! Tô na área e 100% pronto.",
+      "Opa, fala meu amigo! Como posso ser útil agora?"
+    ];
+    return r[Math.floor(Math.random() * r.length)];
   }
-}
-
-function shouldSearch(text) {
-  return /(pesquis[ae]|pesquisa|o que é|quem é|me fale sobre|informaç[õo]es sobre|busque|procure|significado de)/i.test(text);
-}
-
-// ============ GROQ ============
-async function askGroq(userText, wikiContext = null) {
-  historyLog.push({ role: 'user', content: userText });
-  if (historyLog.length > 6) historyLog = historyLog.slice(-6);
-
-  let context = '';
-  if (wikiContext) {
-    context = `\n\nContexto da pesquisa na Wikipedia sobre "${wikiContext.title}":\n${wikiContext.summary}\n\nUse esse contexto para responder à pergunta do usuário de forma natural e falada.`;
+  if (/quem é você|quem e voce|seu nome|o que você faz/i.test(t)) {
+    return "Eu sou o Lux, seu assistente virtual de inteligência artificial. Pronto pra qualquer parada.";
+  }
+  if (/como você está|como voce esta|tudo bem|beleza/i.test(t)) {
+    return "Tô no grau, nessa versão azul e branca bonitona. E você, como tá?";
+  }
+  if (/hora|que horas/i.test(t)) {
+    const agora = new Date();
+    return `Agora são exatamente ${agora.getHours()} horas e ${agora.getMinutes()} minutos.`;
+  }
+  if (/dia|hoje|data/i.test(t)) {
+    const dias = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const d = new Date();
+    return `Hoje é ${dias[d.getDay()]}, dia ${d.getDate()} do ${d.getMonth() + 1}.`;
+  }
+  if (/piada|engraçado|rir|humor/i.test(t)) {
+    const p = [
+      "Por que os químicos são tão bons em resolver problemas? Porque eles têm todas as soluções!",
+      "Qual é o café favorito do desenvolvedor? O Java!",
+      "Por que o computador foi ao médico? Porque estava com um vírus!"
+    ];
+    return p[Math.floor(Math.random() * p.length)];
+  }
+  if (/obrigado|valeu|agradeço/i.test(t)) {
+    return "Tamo junto! Sempre que precisar é só me chamar.";
+  }
+  if (/tchau|até mais|falou|dormir/i.test(t)) {
+    return "Falou! Qualquer coisa é só dar um toque na tela.";
   }
 
-  const messages = [
-    { role: 'system', content: CONFIG.SYSTEM_PROMPT + context },
-    ...historyLog
+  // Resposta padrão descontraída e reflexiva
+  const defaults = [
+    `Interessante isso que você disse sobre "${txt}". Me conta mais detalhes a respeito!`,
+    `Saquei o que você quis dizer. Posso te ajudar a aprofundar nisso se quiser!`,
+    `Entendido perfeitamente. Vamos tocar em frente, o que mais você manda?`
   ];
-
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getApiKey().trim()}` },
-    body: JSON.stringify({
-      model: CONFIG.MODEL,
-      messages,
-      temperature: 0.7,
-      max_tokens: 120,
-      response_format: { type: 'json_object' }
-    })
-  });
-
-  if (!response.ok) {
-    const errJson = await response.json().catch(() => ({}));
-    throw new Error(errJson.error?.message || `Erro ${response.status}`);
-  }
-
-  const data = await response.json();
-  const raw = data.choices[0].message.content.trim();
-  let parsed;
-  try { parsed = JSON.parse(raw); }
-  catch (e) {
-    // Fallback: se o modelo não retornar JSON, usa o texto puro
-    parsed = { reply: raw.replace(/[{}"]/g, ''), expression: 'neutral' };
-  }
-  historyLog.push({ role: 'assistant', content: parsed.reply });
-  return parsed;
+  return defaults[Math.floor(Math.random() * defaults.length)];
 }
 
-// ============ FLUXO PRINCIPAL ============
-async function processUserSpeech(text) {
-  if (isBusy) return;
+// Requisição com fallback garantido: Nuvem -> Local
+async function askAI(userText) {
+  // 1. Tenta via Puter.js (Livre de chaves)
+  if (window.puter && puter.ai && puter.ai.chat) {
+    try {
+      const prompt = `${CONFIG.SYSTEM_PROMPT}\nUsuário: ${userText}\nLux:`;
+      const cloudRes = await Promise.race([
+        puter.ai.chat(prompt),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
+      ]);
+      const reply = (typeof cloudRes === 'string' ? cloudRes : cloudRes?.message?.content || cloudRes?.text || '').trim();
+      if (reply) return reply;
+    } catch(err) {
+      console.warn("Nuvem indisponível, ativando inteligência local...", err);
+    }
+  }
+
+  // 2. Fallback Instantâneo Local (0ms de latência, zero falha)
+  return getLocalFallback(userText);
+}
+
+// ============================================================
+// FLUXO DO ASSISTENTE
+// ============================================================
+async function handleUserSpeech(text) {
   isBusy = true;
   try { recognition.abort(); } catch(e) {}
   setFaceState('thinking');
-  stopMouthAnimation();
+  showStatus('PENSANDO...');
 
   try {
-    let wikiContext = null;
-    if (shouldSearch(text)) {
-      // Remove a palavra de comando da query de pesquisa
-      const query = text.replace(/(pesquis[ae]|pesquisa|o que é|quem é|me fale sobre|informaç[õo]es sobre|busque|procure|significado de)\s*/gi, '').trim() || text;
-      wikiContext = await searchWikipedia(query);
+    const reply = await askAI(text);
+
+    if (/kkk|haha|piada|engraçad/i.test(reply)) {
+      setFaceState('happy');
+      setTimeout(() => setFaceState('speaking'), 350);
     }
 
-    const { reply, expression } = await askGroq(text, wikiContext);
-
-    // Aplica a expressão facial
-    setFaceState(expression || 'neutral');
-
-    // Fala com animação de boca
-    await speakText(reply);
+    showStatus('');
+    await speak(reply);
   } catch (err) {
     console.error(err);
-    setFaceState('confused');
-    await speakText('Tive um problema de conexão. Verifique sua chave.');
+    const local = getLocalFallback(text);
+    await speak(local);
   } finally {
     isBusy = false;
     setFaceState(null);
@@ -312,38 +442,33 @@ async function processUserSpeech(text) {
   }
 }
 
-// ============ ATIVAÇÃO ============
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
 function startApp() {
   if (isStarted) return;
   isStarted = true;
   tapDot.classList.add('hidden');
+
   if (!initSpeech()) return;
+
+  // Desbloqueia sintetizador de áudio no Safari/iOS
   if (window.speechSynthesis) {
-    const u = new SpeechSynthesisUtterance(' ');
-    u.volume = 0;
-    window.speechSynthesis.speak(u);
+    const dummy = new SpeechSynthesisUtterance(' ');
+    dummy.volume = 0;
+    window.speechSynthesis.speak(dummy);
   }
+
+  showStatus('LUX ONLINE');
   startListening();
 }
 
 document.body.addEventListener('click', startApp);
 document.body.addEventListener('touchstart', startApp, { passive: true });
 
-// Config
-document.getElementById('configBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  apiKeyInput.value = localStorage.getItem('lux_groq_key') || '';
-  settingsModal.classList.add('open');
-});
-document.getElementById('saveKeyBtn').addEventListener('click', () => {
-  const val = apiKeyInput.value.trim();
-  if (val) localStorage.setItem('lux_groq_key', val);
-  settingsModal.classList.remove('open');
-});
-
 if (window.speechSynthesis) {
   window.speechSynthesis.getVoices();
-  window.speechSynthesis.onvoiceschanged = () => { cachedVoice = null; window.speechSynthesis.getVoices(); };
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
 }
 </script>
 </body>

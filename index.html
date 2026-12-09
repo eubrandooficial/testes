@@ -3,316 +3,437 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="#ff6b1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lux Ai</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff6b1a'/><path d='M50 20v60M30 35v30M70 35v30M15 45v10M85 45v10' stroke='white' stroke-width='8' stroke-linecap='round' fill='none'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff6b1a'/><ellipse cx='35' cy='45' rx='8' ry='11' fill='%230a0a0a'/><ellipse cx='65' cy='45' rx='8' ry='11' fill='%230a0a0a'/><ellipse cx='50' cy='72' rx='14' ry='4' fill='%230a0a0a'/></svg>">
 <style>
 :root {
-  --bg: #000000; --bg-card: #1c1c1e;
-  --text: #ffffff; --text-dim: #8e8e93;
-  --accent: #ff6b1a; --accent-glow: rgba(255, 107, 26, 0.4);
-  --danger: #ff3b30; --success: #34c759;
-  --radius: 20px; --safe-bottom: env(safe-area-inset-bottom, 20px);
+  --bg1: #ff8a3d;
+  --bg2: #ff6b1a;
+  --dark: #0a0a0a;
+  --glint: #ffd4b3;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 html, body { height: 100%; overflow: hidden; }
-body { font-family: 'Inter', -apple-system, sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+.app {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100dvh; position: relative;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.face-wrap {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  width: 100%; padding: 20px;
+}
+.face {
+  width: min(78vw, 58vh); height: min(78vw, 58vh);
+  overflow: visible;
+  animation: breathe 4.5s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
 
-.app { display: flex; flex-direction: column; height: 100dvh; width: 100vw; position: relative; }
+/* Olhos */
+.eye {
+  fill: var(--dark);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.glint {
+  fill: var(--glint);
+  transition: opacity 0.3s;
+}
 
-/* Header fixo */
-.header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); background: rgba(0,0,0,0.8); backdrop-filter: blur(20px); position: absolute; top: 0; left: 0; right: 0; z-index: 10; border-bottom: 1px solid rgba(255,255,255,0.05); }
-.logo-area { display: flex; align-items: center; gap: 10px; }
-.logo-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
-.logo-icon svg { width: 18px; height: 18px; stroke: white; }
-.header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
-.status-pill { font-size: 11px; color: var(--text-dim); background: var(--bg-card); padding: 4px 10px; border-radius: 100px; display: flex; align-items: center; gap: 4px; }
+/* Sobrancelhas */
+.brow {
+  stroke: var(--dark);
+  stroke-width: 11;
+  stroke-linecap: round;
+  fill: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
-/* Chat area */
-.chat-container { flex: 1; overflow-y: auto; padding: 80px 16px 120px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
-.chat-container::-webkit-scrollbar { display: none; }
+/* Boca */
+.mouth {
+  fill: var(--dark);
+  transform-box: fill-box;
+  transform-origin: center;
+}
 
-.welcome { text-align: center; padding: 40px 20px; margin-top: auto; margin-bottom: auto; }
-.welcome h2 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
-.welcome p { font-size: 15px; color: var(--text-dim); line-height: 1.5; max-width: 280px; margin: 0 auto; }
+/* ESTADOS */
+.face.listening .eye-left  { transform: scale(1.06); }
+.face.listening .eye-right { transform: scale(1.06); }
+.face.listening .brow-left  { transform: translateY(-5px) rotate(-2deg); }
+.face.listening .brow-right { transform: translateY(-5px) rotate(2deg); }
 
-.message { display: flex; max-width: 85%; animation: msgIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.message.user { align-self: flex-end; }
-.message.assistant { align-self: flex-start; }
-.bubble { padding: 12px 18px; font-size: 15px; line-height: 1.5; border-radius: var(--radius); word-wrap: break-word; }
-.message.user .bubble { background: var(--accent); color: white; border-bottom-right-radius: 4px; }
-.message.assistant .bubble { background: var(--bg-card); color: var(--text); border-bottom-left-radius: 4px; }
+.face.thinking .eye-left  { transform: translateY(-12px) scale(0.98); }
+.face.thinking .eye-right { transform: translateY(-12px) scale(0.98); }
+.face.thinking .brow-left  { transform: translateY(-16px) rotate(-6deg); }
+.face.thinking .brow-right { transform: translateY(-16px) rotate(6deg); }
+.face.thinking .glint { opacity: 0.35; }
 
-/* Bottom controls */
-.controls { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 20px calc(20px + var(--safe-bottom)); background: linear-gradient(to top, rgba(0,0,0,1) 50%, transparent); display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 10; }
+.face.speaking .eye-left  { transform: scaleY(0.93); }
+.face.speaking .eye-right { transform: scaleY(0.93); }
+.face.speaking .brow-left  { transform: translateY(-7px) rotate(-3deg); }
+.face.speaking .brow-right { transform: translateY(-7px) rotate(3deg); }
 
-/* Mic Button */
-.mic-btn { width: 72px; height: 72px; border-radius: 50%; border: none; background: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 0 0 0 var(--accent-glow); position: relative; }
-.mic-btn svg { width: 32px; height: 32px; stroke: white; fill: none; }
-.mic-btn:active { transform: scale(0.92); }
-.mic-btn.recording { background: var(--danger); animation: micPulse 1.5s infinite; }
-.mic-btn.thinking { background: var(--bg-card); cursor: not-allowed; }
-@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.6); } 70% { box-shadow: 0 0 0 20px rgba(255, 59, 48, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0); } }
+/* Botão de microfone */
+.mic-btn {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  border: 3px solid var(--dark);
+  background: transparent;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  opacity: 0; pointer-events: none;
+  padding: 0;
+}
+.mic-btn.visible { opacity: 1; pointer-events: auto; }
+.mic-btn svg { width: 26px; height: 26px; stroke: var(--dark); fill: none; stroke-width: 2.5; stroke-linecap: round; transition: stroke 0.2s; }
+.mic-btn.active { background: var(--dark); }
+.mic-btn.active svg { stroke: var(--bg1); }
+.mic-btn:active { transform: translateX(-50%) scale(0.9); }
+.mic-btn.paused { border-style: dashed; opacity: 0.6; }
 
-/* Status Text */
-.status-text { font-size: 13px; color: var(--text-dim); height: 20px; text-align: center; transition: all 0.3s; }
-.status-text.active { color: var(--success); }
-.status-text.listening { color: var(--accent); }
-.status-text.thinking { color: var(--text-dim); }
+/* Indicador de "toque" inicial */
+.tap-dot {
+  position: absolute;
+  bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--dark);
+  animation: tapPulse 1.6s ease-in-out infinite;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.tap-dot.hidden { opacity: 0; }
+@keyframes tapPulse {
+  0%, 100% { transform: translateX(-50%) scale(0.8); opacity: 0.4; }
+  50% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+}
 </style>
 </head>
 <body>
-
-<div class="app">
-  <header class="header">
-    <div class="logo-area">
-      <div class="logo-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 2v20M6 8v8M18 8v8M3 11v2M21 11v2"/></svg>
-      </div>
-      <h1>Lux Ai</h1>
-    </div>
-    <div class="status-pill" id="statusPill">● Online</div>
-  </header>
-
-  <main class="chat-container" id="chat">
-    <div class="welcome" id="welcome">
-      <h2>Lux Ai</h2>
-      <p>Toque no microfone e comece a falar. Eu respondo por voz em tempo real.</p>
-    </div>
-  </main>
-
-  <div class="controls">
-    <button class="mic-btn" id="micBtn">
-      <svg id="micIcon" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
-    </button>
-    <div class="status-text" id="statusText">Toque para falar</div>
+<div class="app" id="app">
+  <div class="face-wrap">
+    <svg class="face" id="face" viewBox="0 0 400 400">
+      <!-- Sobrancelhas -->
+      <path class="brow brow-left"  d="M 95 105 Q 135 88 175 105"/>
+      <path class="brow brow-right" d="M 225 105 Q 265 88 305 105"/>
+      <!-- Olhos -->
+      <ellipse class="eye eye-left"  cx="135" cy="175" rx="36" ry="50"/>
+      <circle class="glint glint-left" cx="122" cy="160" r="7"/>
+      <ellipse class="eye eye-right" cx="265" cy="175" rx="36" ry="50"/>
+      <circle class="glint glint-right" cx="252" cy="160" r="7"/>
+      <!-- Boca -->
+      <ellipse class="mouth" id="mouth" cx="200" cy="295" rx="58" ry="11"/>
+    </svg>
   </div>
+
+  <div class="tap-dot" id="tapDot"></div>
+
+  <button class="mic-btn" id="micBtn" title="Pausar/Retomar">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+    </svg>
+  </button>
 </div>
 
 <script type="module">
 // ============================================================
-// CONFIG — LUX AI
+// CONFIG
 // ============================================================
 const CONFIG = {
   GROQ_API_KEY: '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',
-  GROQ_MODEL: 'openai/gpt-oss-120b', // Modelo corrigido
-  SYSTEM_PROMPT: 'Você é Lux Ai, um assistente virtual amigável e prestativo. Responda sempre em português brasileiro, de forma natural e conversacional. Seja conciso, mas completo. Suas respostas serão lidas em voz alta, então evite formatação complexa como listas ou markdown.'
+  GROQ_MODEL: 'openai/gpt-oss-120b',
+  SYSTEM_PROMPT: 'Você é Lux Ai, um assistente virtual amigável, descontraído e prestativo. Responda sempre em português brasileiro, de forma natural e conversacional. Seja bem conciso (máximo 2 a 3 frases), pois suas respostas serão lidas em voz alta. Não use markdown, listas, emojis ou formatação — apenas texto puro.'
 };
 // ============================================================
 
-const chatEl = document.getElementById('chat');
-const welcomeEl = document.getElementById('welcome');
+const face = document.getElementById('face');
+const mouth = document.getElementById('mouth');
 const micBtn = document.getElementById('micBtn');
-const micIcon = document.getElementById('micIcon');
-const statusText = document.getElementById('statusText');
-const statusPill = document.getElementById('statusPill');
+const tapDot = document.getElementById('tapDot');
+const appEl = document.getElementById('app');
 
-let messages = [];
-let isProcessing = false;
-let isRecording = false;
 let recognition = null;
+let messages = [];
+let isRecording = false;
+let isProcessing = false;
 let isSpeaking = false;
+let isPaused = false;
+let hasStarted = false;
+let mouthTimer = null;
+let blinkTimer = null;
+let mouthPhase = 0;
 
-// --- Speech Recognition (STT) ---
+// ============ FACE ============
+function setFaceState(state) {
+  face.classList.remove('listening', 'thinking', 'speaking');
+  if (state) face.classList.add(state);
+}
+
+function blink() {
+  const eyes = face.querySelectorAll('.eye');
+  eyes.forEach(e => {
+    e.dataset.origRy = e.getAttribute('ry');
+    e.setAttribute('ry', '5');
+  });
+  setTimeout(() => {
+    eyes.forEach(e => e.setAttribute('ry', e.dataset.origRy || '50'));
+  }, 130);
+}
+
+function scheduleBlink() {
+  clearTimeout(blinkTimer);
+  blinkTimer = setTimeout(() => {
+    blink();
+    if (Math.random() < 0.35) setTimeout(blink, 280);
+    scheduleBlink();
+  }, 2600 + Math.random() * 3200);
+}
+
+function startTalking() {
+  stopTalking();
+  mouthPhase = 0;
+  mouthTimer = setInterval(() => {
+    mouthPhase += 0.35;
+    const base = 1 + Math.abs(Math.sin(mouthPhase)) * 1.8;
+    const noise = Math.random() * 0.9;
+    mouth.style.transform = `scaleY(${(base + noise).toFixed(2)})`;
+  }, 110);
+}
+
+function stopTalking() {
+  if (mouthTimer) { clearInterval(mouthTimer); mouthTimer = null; }
+  mouth.style.transform = '';
+}
+
+// ============ STT ============
 function setupRecognition() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    statusText.textContent = 'Reconhecimento de voz não suportado.';
-    micBtn.disabled = true;
-    return;
+    document.body.style.background = '#0a0a0a';
+    return false;
   }
   recognition = new SR();
   recognition.lang = 'pt-BR';
-  recognition.continuous = true; // Para tempo real
-  recognition.interimResults = true; // Para transcrição instantânea
-  
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
   recognition.onstart = () => {
     isRecording = true;
-    micBtn.classList.add('recording');
-    statusText.textContent = 'Ouvindo...';
-    statusText.className = 'status-text listening';
+    if (!isSpeaking && !isProcessing) setFaceState('listening');
   };
-  
+
   recognition.onresult = (event) => {
-    let finalTranscript = '';
+    let final = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript;
-      if (event.results[i].isFinal) finalTranscript += transcript;
+      if (event.results[i].isFinal) final += event.results[i][0].transcript;
     }
-    if (finalTranscript.trim()) {
-      // Envia a mensagem finalizada
-      handleUserMessage(finalTranscript.trim());
-    }
+    if (final.trim()) handleUserSpeech(final.trim());
   };
-  
+
   recognition.onerror = (e) => {
-    console.error('Recognition error:', e);
-    if (e.error !== 'no-speech' && e.error !== 'aborted') {
-      statusText.textContent = 'Erro no microfone.';
-    }
-    stopRecording();
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    console.warn('Recognition error:', e.error);
   };
-  
+
   recognition.onend = () => {
-    stopRecording();
+    isRecording = false;
+    if (hasStarted && !isPaused && !isProcessing && !isSpeaking) {
+      setTimeout(() => { try { recognition.start(); } catch(e) {} }, 250);
+    } else if (!isSpeaking && !isProcessing && !isPaused) {
+      setFaceState(null);
+    }
   };
+
+  return true;
 }
 
-function startRecording() {
-  if (isProcessing || isSpeaking) return;
-  if (recognition) {
-    try { recognition.start(); } catch (e) { console.error(e); }
+function startListening() {
+  if (!recognition || isRecording || isPaused) return;
+  try { recognition.start(); } catch(e) {}
+}
+
+function stopListening() {
+  if (recognition && isRecording) { try { recognition.stop(); } catch(e) {} }
+}
+
+// ============ TTS (voz masculina) ============
+let cachedVoice = null;
+
+function pickMalePtVoice() {
+  if (cachedVoice) return cachedVoice;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const pt = voices.filter(v => v.lang.toLowerCase().startsWith('pt'));
+  if (!pt.length) return null;
+
+  const malePatterns = [
+    /daniel/i, /antonio/i, /antônio/i, /felipe/i, /thiago/i, /marcos/i,
+    /ricardo/i, /paulo/i, /joão/i, /joao/i, /pedro/i, /lucas/i, /bruno/i,
+    /male/i, /masculino/i, /homem/i
+  ];
+  for (const p of malePatterns) {
+    const v = pt.find(x => p.test(x.name));
+    if (v) { cachedVoice = v; return v; }
   }
+  const local = pt.find(v => v.localService);
+  cachedVoice = local || pt[0];
+  return cachedVoice;
 }
 
-function stopRecording() {
-  isRecording = false;
-  micBtn.classList.remove('recording');
-  if (!isProcessing && !isSpeaking) {
-    statusText.textContent = 'Toque para falar';
-    statusText.className = 'status-text';
-  }
-}
-
-// --- Speech Synthesis (TTS nativo) ---
 function speak(text) {
   return new Promise((resolve) => {
     if (!('speechSynthesis' in window)) { resolve(); return; }
-    // Cancela qualquer fala anterior
     window.speechSynthesis.cancel();
-    
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'pt-BR';
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
-    
-    // Tenta encontrar uma voz em português
-    const voices = window.speechSynthesis.getVoices();
-    const ptVoice = voices.find(v => v.lang.startsWith('pt'));
-    if (ptVoice) utterance.voice = ptVoice;
-    
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR';
+    u.pitch = 0.55;  // grave / masculino
+    u.rate = 1.0;
+    u.volume = 1;
+
+    const v = pickMalePtVoice();
+    if (v) u.voice = v;
+
     isSpeaking = true;
-    statusText.textContent = 'Falando...';
-    statusText.className = 'status-text thinking';
-    
-    utterance.onend = () => {
-      isSpeaking = false;
-      if (!isRecording && !isProcessing) {
-        statusText.textContent = 'Toque para falar';
-        statusText.className = 'status-text';
-      }
-      resolve();
-    };
-    utterance.onerror = () => { isSpeaking = false; resolve(); };
-    
-    window.speechSynthesis.speak(utterance);
+    setFaceState('speaking');
+    startTalking();
+
+    u.onend = () => { isSpeaking = false; stopTalking(); setFaceState(null); resolve(); };
+    u.onerror = () => { isSpeaking = false; stopTalking(); setFaceState(null); resolve(); };
+
+    window.speechSynthesis.speak(u);
   });
 }
 
-// --- Lógica Principal ---
-async function handleUserMessage(text) {
-  if (isProcessing || !text) return;
-  
-  // Para de ouvir enquanto processa
-  if (recognition && isRecording) recognition.stop();
-  
-  addMessage('user', text);
-  messages.push({ role: 'user', content: text });
-  
+// ============ FLUXO PRINCIPAL ============
+async function handleUserSpeech(text) {
+  if (isProcessing || !text.trim()) return;
   isProcessing = true;
-  micBtn.classList.add('thinking');
-  statusText.textContent = 'Pensando...';
-  statusText.className = 'status-text thinking';
-  
+  stopListening();
+  setFaceState('thinking');
+  stopTalking();
+
+  messages.push({ role: 'user', content: text });
+
   try {
-    const reply = await askGroq(text);
+    const reply = await askGroq();
     messages.push({ role: 'assistant', content: reply });
-    addMessage('assistant', reply);
-    
-    // Fala a resposta
     await speak(reply);
-    
-  } catch (error) {
-    console.error(error);
-    const errorMsg = 'Desculpe, ocorreu um erro. Tente novamente.';
-    addMessage('assistant', errorMsg);
-    await speak(errorMsg);
+  } catch (e) {
+    console.error(e);
+    await speak('Desculpa, tive um problema aqui. Pode repetir?');
   } finally {
     isProcessing = false;
-    micBtn.classList.remove('thinking');
-    if (!isSpeaking) {
-      statusText.textContent = 'Toque para falar';
-      statusText.className = 'status-text';
-    }
+    setFaceState(null);
+    if (!isPaused && hasStarted) setTimeout(() => startListening(), 350);
   }
 }
 
-async function askGroq(userMessage) {
+async function askGroq() {
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${CONFIG.GROQ_API_KEY}` },
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${CONFIG.GROQ_API_KEY}`
+    },
     body: JSON.stringify({
       model: CONFIG.GROQ_MODEL,
       messages: [
         { role: 'system', content: CONFIG.SYSTEM_PROMPT },
-        ...messages.slice(-10) // Mantém contexto recente
+        ...messages.slice(-10)
       ],
       temperature: 0.7,
-      max_tokens: 500 // Respostas mais curtas para voz
+      max_tokens: 180
     })
   });
   if (!res.ok) {
     const err = await res.text();
-    throw new Error(`API Error ${res.status}: ${err}`);
+    throw new Error(`${res.status}: ${err}`);
   }
   const data = await res.json();
-  return data.choices[0].message.content;
+  return data.choices[0].message.content.trim();
 }
 
-// --- UI Helpers ---
-function addMessage(role, text) {
-  if (welcomeEl && welcomeEl.parentNode) welcomeEl.remove();
-  const div = document.createElement('div');
-  div.className = `message ${role}`;
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  bubble.textContent = text;
-  div.appendChild(bubble);
-  chatEl.appendChild(div);
-  chatEl.scrollTop = chatEl.scrollHeight;
-}
-
-// --- Inicialização ---
+// ============ INICIALIZAÇÃO ============
 function init() {
-  setupRecognition();
-  
-  // Pré-carrega as vozes
-  if ('speechSynthesis' in window) {
+  scheduleBlink();
+
+  if (window.speechSynthesis) {
     window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => { cachedVoice = null; pickMalePtVoice(); };
   }
-  
-  micBtn.addEventListener('click', () => {
-    if (isRecording) {
-      recognition.stop();
-    } else {
-      startRecording();
-    }
-  });
-  
-  // Desbloqueia o áudio no iOS com o primeiro toque
-  document.body.addEventListener('touchstart', function unlockAudio() {
-    if ('speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance('');
+
+  if (!setupRecognition()) return;
+
+  const start = () => {
+    if (hasStarted) return;
+    hasStarted = true;
+    tapDot.classList.add('hidden');
+    micBtn.classList.add('visible', 'active');
+
+    // Desbloqueia áudio no iOS
+    if (window.speechSynthesis) {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
       window.speechSynthesis.speak(u);
     }
-    document.body.removeEventListener('touchstart', unlockAudio);
-  }, { once: true });
+
+    // Desbloqueia microfone no iOS
+    if (navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(s => s.getTracks().forEach(t => t.stop()))
+        .catch(() => {});
+    }
+
+    startListening();
+  };
+
+  document.body.addEventListener('click', start);
+  document.body.addEventListener('touchstart', start, { passive: true });
+
+  micBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!hasStarted) return;
+    if (isPaused) {
+      isPaused = false;
+      micBtn.classList.remove('paused');
+      micBtn.classList.add('active');
+      startListening();
+    } else {
+      isPaused = true;
+      micBtn.classList.add('paused');
+      micBtn.classList.remove('active');
+      stopListening();
+      window.speechSynthesis?.cancel();
+      stopTalking();
+      setFaceState(null);
+    }
+  });
 }
 
 init();

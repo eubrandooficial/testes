@@ -2,248 +2,105 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3ba3f3">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lux AI</title>
-
 <style>
-:root {
-  --bg-blue: #3ba3f3;
-  --white: #ffffff;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-html, body {
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-  background-color: var(--bg-blue);
-  touch-action: manipulation;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-
-.app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100dvh;
-  position: relative;
-  background: var(--bg-blue);
-}
-
-/* Palco Central de Flutuação */
-.stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  position: relative;
-}
-
-.face-wrapper {
-  position: absolute;
-  will-change: transform;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Rosto SVG com proporções exatas da sua foto */
-.face {
-  width: min(80vw, 340px);
-  height: min(80vw, 340px);
-  overflow: visible;
-  filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.08));
-}
-
-/* Elementos Geométricos Brancos */
-.px-elem {
-  fill: var(--white);
-  stroke: var(--white);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-/* ================= EXPRESSÕES GEOMÉTRICAS ================= */
-/* Ouvindo: sobrancelhas levantadas, olhos atentos */
-.face.listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
-.face.listening .brow-right { transform: translateY(-7px) rotate(6deg); }
-.face.listening .eye-left, .face.listening .eye-right { transform: scale(1.15); }
-
-/* Pensando: sobrancelha arqueada e olhar analítico */
-.face.thinking .brow-left { transform: translateY(-11px) rotate(-14deg); }
-.face.thinking .brow-right { transform: translateY(2px) rotate(2deg); }
-.face.thinking .eye-left { transform: translateY(-4px); }
-.face.thinking .eye-right { transform: translateY(3px); }
-.face.thinking .mouth { transform: scaleX(0.75) scaleY(0.75); }
-
-/* Falando: boca mantendo proporção de barra modulando */
-.face.speaking .brow-left { transform: translateY(-3px) rotate(-2deg); }
-.face.speaking .brow-right { transform: translateY(-3px) rotate(2deg); }
-
-/* Feliz / Descontraído */
-.face.happy .brow-left { transform: translateY(-6px) rotate(8deg); }
-.face.happy .brow-right { transform: translateY(-6px) rotate(-8deg); }
-.face.happy .eye-left, .face.happy .eye-right { transform: scaleY(0.4) translateY(-2px); }
-.face.happy .mouth { transform: scaleX(1.12); }
-
-/* Ponto Indicador Inicial */
-.tap-dot {
-  position: absolute;
-  bottom: calc(45px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 12px;
-  background: var(--white);
-  border-radius: 50%;
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.8);
-  animation: tapPulse 1.6s ease-in-out infinite;
-  pointer-events: none;
-  transition: opacity 0.4s;
-}
-.tap-dot.hidden { opacity: 0; }
-@keyframes tapPulse {
-  0%, 100% { transform: translateX(-50%) scale(0.85); opacity: 0.4; }
-  50% { transform: translateX(-50%) scale(1.35); opacity: 1; }
-}
-
-/* Indicador de Status Discreto */
-.status-pill {
-  position: absolute;
-  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
-  color: var(--white);
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  font-weight: 600;
-  text-transform: uppercase;
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.15);
-}
-.status-pill.show { opacity: 1; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #3ba3f3; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
+.app { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); max-width: 640px; margin: auto; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+button, select, input { font: inherit; color: inherit; }
+button, select { background: rgba(255,255,255,.2); border: 0; border-radius: 20px; padding: 8px 14px; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+button.on { background: #fff; color: #1470b8; }
+select option { color: #123; }
+.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.face { width: min(70vw, 34vh, 320px); height: min(70vw, 34vh, 320px); overflow: visible; cursor: pointer; }
+.px-elem { fill: #fff; stroke: #fff; }
+.px-elem, #look { transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out; }
+.listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
+.listening .brow-right { transform: translateY(-7px) rotate(6deg); }
+.listening .eye { transform: scale(1.15); }
+.thinking .brow-left { transform: translateY(-11px) rotate(-14deg); }
+.thinking .brow-right { transform: translateY(2px) rotate(2deg); }
+.thinking .eye-left { transform: translateY(-4px); }
+.thinking .eye-right { transform: translateY(3px); }
+.thinking .mouth { transform: scale(.75); }
+.speaking .brow { transform: translateY(-3px); }
+.happy .eye { transform: scaleY(.4); }
+.happy .mouth { transform: scaleX(1.12); }
+#caption { text-align: center; font-size: 16px; line-height: 1.45; max-height: 22vh; overflow-y: auto; padding: 4px; overflow-wrap: anywhere; }
+#caption small { display: block; opacity: .75; }
+#media { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; flex-shrink: 0; }
+#media img { height: 18vh; max-width: 80vw; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.2); }
+#links { display: flex; gap: 12px; overflow-x: auto; white-space: nowrap; font-size: 12px; flex-shrink: 0; }
+#links a { color: #fff; }
+#media:empty, #links:empty { display: none; }
+form { display: flex; gap: 8px; margin-top: 8px; }
+form input { flex: 1; min-width: 0; border: 0; border-radius: 22px; padding: 11px 16px; background: rgba(255,255,255,.22); font-size: 16px; }
+input::placeholder { color: rgba(255,255,255,.8); }
+dialog { width: min(92vw, 520px); max-height: 85dvh; margin: auto; border: 0; border-radius: 18px; padding: 18px; color: #12354f; }
+dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; }
+dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid #dde8f0; font-size: 14px; overflow-wrap: anywhere; }
+progress { width: 100%; accent-color: #fff; }
+[hidden] { display: none !important; }
+#start { position: fixed; inset: 0; background: #3ba3f3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 2; }
+#start h1 { font-size: 34px; }
+#start p { max-width: 360px; line-height: 1.45; font-size: 14px; }
+#go { background: #fff; color: #1470b8; font-weight: 700; padding: 13px 34px; }
 </style>
 </head>
 <body>
-
-<div class="app">
-  <div class="stage">
-    <div class="face-wrapper" id="faceWrapper">
-      <!-- Rosto idêntico à imagem de referência -->
-      <svg class="face" id="face" viewBox="0 0 200 200">
-        <!-- Sobrancelhas geométricas brancas -->
-        <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11" stroke-linecap="butt"/>
-        <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11" stroke-linecap="butt"/>
-        
-        <!-- Olhos quadrados brancos -->
-        <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
-        <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
-        
-        <!-- Boca em barra reta branca -->
-        <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
-      </svg>
-    </div>
-
-    <div class="status-pill" id="statusPill">...</div>
-    <div class="tap-dot" id="tapDot"></div>
-  </div>
+<div id="start">
+  <h1>Lux</h1>
+  <p>O cérebro da Lux roda no seu aparelho, sem chave e sem mensalidade. Na primeira vez ele é baixado (use Wi-Fi) e depois fica salvo no navegador.</p>
+  <label>Cérebro: <select id="tier"></select></label>
+  <button id="go">Ligar</button>
 </div>
 
-<!-- Carregamento Modular dos Componentes -->
+<div class="app">
+  <header>
+    <span id="status">Lux</span>
+    <span><button id="auto" class="on" aria-pressed="true">Iniciativa</button> <button id="memBtn">Memória</button></span>
+  </header>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <div class="stage"><div id="faceWrapper">
+    <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto da Lux">
+      <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
+      <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
+      <g id="look">
+        <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
+        <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
+      </g>
+      <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
+    </svg>
+  </div></div>
+  <div id="media"></div>
+  <div id="caption" aria-live="polite"></div>
+  <div id="links"></div>
+  <form id="form">
+    <button type="button" id="mic" aria-pressed="false">Mic</button>
+    <input id="text" placeholder="Fale ou digite..." autocomplete="off" aria-label="Mensagem">
+    <button>Enviar</button>
+  </form>
+</div>
+
+<dialog id="panel">
+  <h3>O que a Lux guardou</h3>
+  <ul id="memList"></ul>
+  <button id="export">Fazer backup</button>
+  <button id="import">Restaurar</button>
+  <button id="wipe">Apagar tudo</button>
+  <button id="close">Fechar</button>
+  <input type="file" id="file" accept=".json" hidden>
+</dialog>
+
+<script src="memory.js"></script>
+<script src="search.js"></script>
 <script src="brain.js"></script>
 <script src="voice.js"></script>
 <script src="face.js"></script>
-
-<script>
-// ============================================================
-// INTEGRAÇÃO PRINCIPAL DOS MÓDULOS
-// ============================================================
-const tapDot = document.getElementById('tapDot');
-const statusPill = document.getElementById('statusPill');
-
-window.LuxAppStarted = false;
-
-function showStatus(text, duration = 2400) {
-  statusPill.textContent = text;
-  statusPill.classList.add('show');
-  clearTimeout(statusPill._timer);
-  statusPill._timer = setTimeout(() => {
-    statusPill.classList.remove('show');
-  }, duration);
-}
-
-// Inicializa a Face
-window.LuxFaceInstance.init('faceWrapper', 'face');
-
-// Vincula a fala ao estado visual
-window.LuxVoiceInstance.onStateChangeCallback = (state) => {
-  if (state === 'listening') {
-    window.LuxFaceInstance.setState('listening');
-    showStatus('OUVINDO...');
-  } else if (state === 'idle') {
-    window.LuxFaceInstance.setState('idle');
-  }
-};
-
-// Processamento da Fala Captada
-window.LuxVoiceInstance.onSpeechResultCallback = async (userText) => {
-  showStatus(`"${userText}"`, 3000);
-  window.LuxFaceInstance.setState('thinking');
-
-  try {
-    // Processa no Cérebro (Memória local + Wikipédia + IA aberta)
-    const reply = await window.LuxBrainInstance.processThought(userText);
-
-    // Expressão bem-humorada se detectar risadas
-    if (/kkk|haha|piada|engraçad/i.test(reply)) {
-      window.LuxFaceInstance.setState('happy');
-      setTimeout(() => {
-        window.LuxFaceInstance.setState('speaking');
-      }, 350);
-    }
-
-    // Fala a resposta sintetizada
-    await window.LuxVoiceInstance.speak(reply);
-  } catch (err) {
-    console.warn("Erro ao responder:", err);
-    await window.LuxVoiceInstance.speak("Entendido. Já registrei isso aqui.");
-  } finally {
-    window.LuxFaceInstance.setState('idle');
-    window.LuxVoiceInstance.startListening();
-  }
-};
-
-// Ativação por Toque (Libera áudio e microfone no navegador)
-function startApp() {
-  if (window.LuxAppStarted) return;
-  window.LuxAppStarted = true;
-
-  tapDot.classList.add('hidden');
-  window.LuxVoiceInstance.unlockMobileAudio();
-  showStatus('LUX ONLINE', 1800);
-
-  setTimeout(() => {
-    window.LuxVoiceInstance.startListening();
-  }, 300);
-}
-
-document.body.addEventListener('click', startApp);
-document.body.addEventListener('touchstart', startApp, { passive: true });
-</script>
-
+<script src="app.js"></script>
 </body>
 </html>

@@ -1,175 +1,49 @@
-/**
- * LUX AI - FACE & PHYSICS ENGINE (face.js)
- * Movimentação Fluida, Expressões Faciais e Sincronia Geométrica
- */
-
+/** LUX - Rosto: flutuação, olhar, piscadas e expressões */
 class LuxFace {
-  constructor() {
-    this.wrapper = null;
-    this.faceSvg = null;
-    this.mouth = null;
-    this.eyes = [];
-    this.brows = [];
+  constructor(wrapper, svg) {
+    this.wrapper = wrapper;
+    this.svg = svg;
+    this.mouth = svg.querySelector('#mouth');
+    this.look = svg.querySelector('#look');   // grupo separado: não briga com as expressões
+    this.x = this.y = this.tx = this.ty = this.angle = 0;
+    this.gaze = '';
+    this.talk = null;
 
-    // Variáveis de física e flutuação
-    this.currentX = 0;
-    this.currentY = 0;
-    this.targetX = 0;
-    this.targetY = 0;
-    this.rotation = 0;
-    this.targetRotation = 0;
-    this.floatAngle = 0;
-
-    // Estado emocional
-    this.currentState = 'idle'; // idle, listening, thinking, speaking, happy
-    this.blinkTimer = null;
-    this.mouthAnimInterval = null;
-
-    // Rastreamento de ponteiro/toque
-    this.pointerX = 0;
-    this.pointerY = 0;
-  }
-
-  init(wrapperId = 'faceWrapper', svgId = 'face') {
-    this.wrapper = document.getElementById(wrapperId);
-    this.faceSvg = document.getElementById(svgId);
-
-    if (!this.wrapper || !this.faceSvg) {
-      console.warn("Elementos do rosto não encontrados.");
-      return;
-    }
-
-    this.mouth = this.faceSvg.querySelector('#mouth');
-    this.eyes = this.faceSvg.querySelectorAll('.eye');
-    this.brows = this.faceSvg.querySelectorAll('.brow');
-
-    this.setupPointerTracking();
-    this.scheduleBlink();
-    this.startPhysicsLoop();
-  }
-
-  // 1. RASTREAMENTO SUAVE DO PONTEIRO
-  setupPointerTracking() {
-    window.addEventListener('pointermove', (e) => {
-      // Normaliza de -1 a 1 baseado no centro da janela
-      const normX = (e.clientX / window.innerWidth - 0.5) * 2;
-      const normY = (e.clientY / window.innerHeight - 0.5) * 2;
-      this.pointerX = normX * 3;
-      this.pointerY = normY * 2.5;
-
-      // Aplica micro-deslocamento apenas nos olhos quando não estiver pensando
-      if (this.currentState !== 'thinking') {
-        this.eyes.forEach(eye => {
-          eye.style.transform = `translate(${this.pointerX}px, ${this.pointerY}px)`;
-        });
-      }
+    addEventListener('pointermove', e => {
+      this.gaze = `translate(${(e.clientX / innerWidth - .5) * 6}px, ${(e.clientY / innerHeight - .5) * 5}px)`;
+      this.look.style.transform = this.gaze;
     }, { passive: true });
-  }
 
-  // 2. FÍSICA DE FLUTUAÇÃO PELA TELA (60 FPS LERP)
-  startPhysicsLoop() {
     const loop = () => {
-      this.floatAngle += 0.038;
-
-      // Sorteia novo ponto de destino a cada intervalo aleatório
-      if (Math.random() < 0.016) {
-        this.targetX = (Math.random() - 0.5) * 50;
-        this.targetY = (Math.random() - 0.5) * 36;
-        this.targetRotation = (Math.random() - 0.5) * 6;
-      }
-
-      // Interpolação de movimento suave (Lerp)
-      this.currentX += (this.targetX - this.currentX) * 0.045;
-      this.currentY += (this.targetY - this.currentY) * 0.045;
-      this.rotation += (this.targetRotation - this.rotation) * 0.04;
-
-      // Oscilação vertical de respiração
-      const breatheY = Math.sin(this.floatAngle) * 7.5;
-      const breatheX = Math.cos(this.floatAngle * 0.75) * 3.5;
-
-      if (this.wrapper) {
-        this.wrapper.style.transform = `translate(${this.currentX + breatheX}px, ${this.currentY + breatheY}px) rotate(${this.rotation}deg)`;
-      }
-
+      this.angle += .035;
+      if (Math.random() < .014) { this.tx = (Math.random() - .5) * 40; this.ty = (Math.random() - .5) * 26; }
+      this.x += (this.tx - this.x) * .045;
+      this.y += (this.ty - this.y) * .045;
+      wrapper.style.transform = `translate(${this.x}px, ${this.y + Math.sin(this.angle) * 6}px)`;
       requestAnimationFrame(loop);
     };
-
     requestAnimationFrame(loop);
+
+    const blink = () => {
+      this.look.style.transform = `${this.gaze} scaleY(.08)`;
+      setTimeout(() => { this.look.style.transform = this.gaze; }, 120);
+      setTimeout(blink, 2200 + Math.random() * 3200);
+    };
+    setTimeout(blink, 2000);
   }
 
-  // 3. PISCAR ORGÂNICO DOS OLHOS QUADRADOS
-  blink() {
-    if (this.currentState === 'thinking') return;
-
-    this.eyes.forEach(eye => {
-      eye.style.transform = `scaleY(0.08) translate(${this.pointerX}px, ${this.pointerY}px)`;
-    });
-
-    setTimeout(() => {
-      this.eyes.forEach(eye => {
-        eye.style.transform = `scaleY(1) translate(${this.pointerX}px, ${this.pointerY}px)`;
-      });
-    }, 115);
-  }
-
-  scheduleBlink() {
-    clearTimeout(this.blinkTimer);
-    this.blinkTimer = setTimeout(() => {
-      this.blink();
-      // 28% de chance de dar uma piscada dupla rápida
-      if (Math.random() < 0.28) {
-        setTimeout(() => this.blink(), 220);
-      }
-      this.scheduleBlink();
-    }, 2200 + Math.random() * 3200);
-  }
-
-  // 4. MUDANÇA DE ESTADO & EXPRESSÕES
   setState(state) {
-    if (!this.faceSvg) return;
-    this.currentState = state;
-
-    // Remove classes anteriores
-    this.faceSvg.classList.remove('listening', 'thinking', 'speaking', 'happy');
-
-    // Para animação contínua da boca se não estiver falando
-    if (state !== 'speaking') {
-      this.stopSpeakingAnimation();
-    }
-
-    if (state && state !== 'idle') {
-      this.faceSvg.classList.add(state);
-    }
-
+    this.svg.classList.remove('listening', 'thinking', 'speaking', 'happy');
+    clearInterval(this.talk);
+    this.mouth.style.transform = '';
+    if (state !== 'idle') this.svg.classList.add(state);
     if (state === 'speaking') {
-      this.startSpeakingAnimation();
-    }
-  }
-
-  // Modulação dinâmica da barra reta da boca
-  startSpeakingAnimation() {
-    this.stopSpeakingAnimation();
-    let phase = 0;
-    this.mouthAnimInterval = setInterval(() => {
-      phase += 0.45;
-      const scaleY = 0.6 + Math.abs(Math.sin(phase)) * 1.35;
-      const scaleX = 0.94 + Math.random() * 0.12;
-      if (this.mouth) {
-        this.mouth.style.transform = `scale(${scaleX.toFixed(2)}, ${scaleY.toFixed(2)})`;
-      }
-    }, 95);
-  }
-
-  stopSpeakingAnimation() {
-    if (this.mouthAnimInterval) {
-      clearInterval(this.mouthAnimInterval);
-      this.mouthAnimInterval = null;
-    }
-    if (this.mouth) {
-      this.mouth.style.transform = '';
+      let p = 0;
+      this.talk = setInterval(() => {
+        p += .45;
+        this.mouth.style.transform = `scale(${.94 + Math.random() * .12}, ${.6 + Math.abs(Math.sin(p)) * 1.35})`;
+      }, 95);
     }
   }
 }
-
-// Expõe a instância global
-window.LuxFaceInstance = new LuxFace();
+window.LuxFace = LuxFace;

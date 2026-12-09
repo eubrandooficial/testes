@@ -1,0 +1,15 @@
+LUX - como rodar
+
+O microfone e o cérebro local exigem https ou localhost. Abrir o index.html com dois cliques não basta.
+
+No PC: dentro da pasta, rode  python -m http.server 8000  e abra http://localhost:8000
+No celular: publique a pasta no GitHub Pages ou no Netlify (grátis) e abra o link https.
+
+Cérebro de conversa: precisa de WebGPU (Chrome/Edge atualizados, Safari 26+). Sem isso a Lux entra em modo leve.
+
+Comandos para testar:
+  "meu nome é ..."            "lembre que ..."          "o que você sabe sobre mim?"
+  "estude sobre buracos negros"   "quem foi Santos Dumont"   "me mostra fotos de arara azul"
+  "clima em Balneário Camboriú"   "me lembra em 5 minutos de beber água"
+  "quando eu disser bom dia, responda bora pra cima"
+  "não, o certo é ..."  (corrige a última resposta)

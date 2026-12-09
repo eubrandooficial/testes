@@ -1,176 +1,85 @@
-/**
- * LUX AI - VOICE ENGINE (voice.js)
- * Sintetizador Masculino de Alta Fidelidade + Reconhecimento Contínuo Anti-Queda
- */
-
+/** LUX - Voz: escuta e fala usando os recursos do próprio navegador */
 class LuxVoice {
   constructor() {
     this.synth = window.speechSynthesis || null;
-    this.recognition = null;
-    this.isListening = false;
-    this.isSpeaking = false;
-    this.selectedVoice = null;
-    this.onSpeechResultCallback = null;
-    this.onStateChangeCallback = null;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    this.rec = SR ? new SR() : null;
+    this.micOn = false;     // o usuário quer o microfone ligado
+    this.busy = false;      // pensando ou falando: não escuta
+    this.listening = false;
+    this.turn = 0;
+    this.voice = null;
+    this.onResult = null;
+    this.onState = null;
+    this.onError = null;
 
-    this.initVoices();
-    this.initRecognition();
+    if (this.synth) {
+      const choose = () => {
+        const pt = this.synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
+        const br = pt.filter(v => /br/i.test(v.lang));
+        const pool = br.length ? br : pt;
+        this.voice = pool.find(v => /daniel|ant[oô]nio|felipe|ricardo|male|homem/i.test(v.name)) ||
+          pool.find(v => /natural|neural/i.test(v.name)) || pool[0] || null;
+      };
+      choose();
+      this.synth.onvoiceschanged = choose;
+    }
+    if (this.rec) {
+      this.rec.lang = 'pt-BR';
+      this.rec.onstart = () => { this.listening = true; this.onState?.('listening'); };
+      this.rec.onresult = e => {
+        const said = e.results[0][0].transcript.trim();
+        if (said && !this.busy) this.onResult?.(said);
+      };
+      this.rec.onerror = e => {
+        if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
+          this.micOn = false;
+          this.onError?.('Microfone bloqueado ou indisponível. Dá para digitar.');
+        }
+      };
+      this.rec.onend = () => {
+        this.listening = false;
+        if (!this.busy) this.onState?.('idle');
+        setTimeout(() => this.listen(), 350);
+      };
+    }
   }
 
-  // 1. CARREGAMENTO E SELEÇÃO DE VOZ MASCULINA DE ALTA QUALIDADE
-  initVoices() {
+  listen() {
+    if (!this.rec || !this.micOn || this.busy || this.listening || document.hidden) return;
+    try { this.rec.start(); } catch (e) {}
+  }
+  pause() { try { this.rec?.abort(); } catch (e) {} }
+  stop() { this.turn++; this.synth?.cancel(); }
+
+  // Fala em pedaços: textos longos travam a síntese de alguns navegadores
+  async speak(text) {
     if (!this.synth) return;
-
-    const findBestVoice = () => {
-      const voices = this.synth.getVoices();
-      if (!voices || voices.length === 0) return;
-
-      // Filtra por vozes em português
-      const ptVoices = voices.filter(v => v.lang.toLowerCase().startsWith('pt'));
-
-      // Prioriza vozes masculinas mais naturais e modernas
-      const priorityPatterns = [
-        /daniel/i, /antonio/i, /antônio/i, /felipe/i, /ricardo/i, 
-        /thiago/i, /pedro/i, /natural/i, /neural/i, /male/i, /homem/i
-      ];
-
-      for (const pattern of priorityPatterns) {
-        const match = ptVoices.find(v => pattern.test(v.name));
-        if (match) {
-          this.selectedVoice = match;
-          return;
-        }
-      }
-
-      // Se não achar específica por nome, pega a primeira disponível em PT
-      this.selectedVoice = ptVoices[0] || voices[0];
-    };
-
-    findBestVoice();
-    if (this.synth.onvoiceschanged !== undefined) {
-      this.synth.onvoiceschanged = findBestVoice;
+    const turn = ++this.turn;
+    this.synth.cancel();
+    const parts = text.match(/[^.!?;]{1,180}([.!?;]+|\s|$)/g) || [text];
+    for (const part of parts) {
+      if (turn !== this.turn) return;
+      await new Promise(resolve => {
+        const u = new SpeechSynthesisUtterance(part);
+        u.lang = 'pt-BR';
+        u.rate = 1.05;
+        u.pitch = 0.8;
+        if (this.voice) u.voice = this.voice;
+        // proteção para quando o navegador não avisa que terminou
+        const guard = setTimeout(done, 3000 + part.length * 130);
+        function done() { clearTimeout(guard); resolve(); }
+        u.onend = u.onerror = done;
+        this.synth.speak(u);
+      });
     }
   }
 
-  // 2. RECONHECIMENTO DE FALA RESILIENTE
-  initRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      console.warn("Reconhecimento de voz WebSpeech não disponível neste navegador.");
-      return;
-    }
-
-    this.recognition = new SpeechRecognition();
-    this.recognition.lang = 'pt-BR';
-    this.recognition.continuous = false;
-    this.recognition.interimResults = false;
-
-    this.recognition.onstart = () => {
-      this.isListening = true;
-      if (this.onStateChangeCallback && !this.isSpeaking) {
-        this.onStateChangeCallback('listening');
-      }
-    };
-
-    this.recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript.trim();
-      if (transcript && this.onSpeechResultCallback) {
-        this.onSpeechResultCallback(transcript);
-      }
-    };
-
-    this.recognition.onerror = (e) => {
-      // Ignora saídas comuns de silêncio e cancelamento
-      if (e.error === 'no-speech' || e.error === 'aborted') return;
-      console.warn("Aviso de reconhecimento:", e.error);
-    };
-
-    this.recognition.onend = () => {
-      this.isListening = false;
-      // Reinicia escuta automática se não estiver falando e se estiver ativo
-      if (!this.isSpeaking && window.LuxAppStarted) {
-        setTimeout(() => this.startListening(), 280);
-      }
-    };
-  }
-
-  startListening() {
-    if (!this.recognition || this.isSpeaking || this.isListening) return;
-    try {
-      this.recognition.start();
-    } catch (e) {
-      // Já está rodando ou foi chamado em transição rápida
-    }
-  }
-
-  stopListening() {
-    if (!this.recognition) return;
-    try {
-      this.recognition.abort();
-    } catch (e) {}
-    this.isListening = false;
-  }
-
-  // 3. SÍNTESE DE FALA NATURAL E MODULADA
-  speak(text) {
-    return new Promise((resolve) => {
-      if (!this.synth) {
-        resolve();
-        return;
-      }
-
-      // Interrompe qualquer áudio pendente
-      this.synth.cancel();
-      this.stopListening();
-
-      // Limpa pontuações que gerem silêncio estranho
-      const cleanText = text.replace(/[*_#`]/g, '').trim();
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-
-      utterance.lang = 'pt-BR';
-      utterance.rate = 1.05; // Cadência conversacional ágil
-      utterance.pitch = 0.78; // Tom ligeiramente grave para masculinidade e firmeza
-      utterance.volume = 1.0;
-
-      if (this.selectedVoice) {
-        utterance.voice = this.selectedVoice;
-      }
-
-      utterance.onstart = () => {
-        this.isSpeaking = true;
-        if (this.onStateChangeCallback) {
-          this.onStateChangeCallback('speaking');
-        }
-      };
-
-      utterance.onend = () => {
-        this.isSpeaking = false;
-        if (this.onStateChangeCallback) {
-          this.onStateChangeCallback('idle');
-        }
-        resolve();
-      };
-
-      utterance.onerror = () => {
-        this.isSpeaking = false;
-        if (this.onStateChangeCallback) {
-          this.onStateChangeCallback('idle');
-        }
-        resolve();
-      };
-
-      this.synth.speak(utterance);
-    });
-  }
-
-  // Desbloqueio obrigatório de áudio para iOS e Android no primeiro toque
-  unlockMobileAudio() {
+  unlock() {
     if (!this.synth) return;
-    const blank = new SpeechSynthesisUtterance(' ');
-    blank.volume = 0;
-    this.synth.speak(blank);
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    this.synth.speak(u);
   }
 }
-
-// Expõe a instância global
-window.LuxVoiceInstance = new LuxVoice();
+window.LuxVoice = LuxVoice;

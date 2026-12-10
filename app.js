@@ -1,4 +1,4 @@
-/** PESTINHA - Integracao principal da aplicacao */
+/** PESTINHA - Integracao principal com suporte ao Quarto Gamer 3D */
 (() => {
   const $ = id => document.getElementById(id);
   const safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : '');
@@ -96,6 +96,8 @@
     show({ text });
   }
 
+  window.addEventListener('pet-pestinha', () => onPet());
+
   voice.onBoundary = e => {
     if (!e) face.setLipSync(0.5);
     else face.setLipSync(Math.random());
@@ -136,15 +138,18 @@
 
   document.querySelectorAll('dialog .close').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
+  // Entrar / Sair do Quarto Gamer 3D
   $('bodyBtn').addEventListener('click', () => {
     const on = !body.on;
     body.show(on);
     $('faceWrapper').hidden = on;
     mark($('bodyBtn'), on);
-    if (on) body.setState('idle');
+    if (on) {
+      show({ text: 'Voce entrou no quarto em 1a pessoa! Use o joystick ou WASD para andar e interagir.' }, { speak: false });
+    }
   });
 
-  // Janela do Quarto
+  // Modal do Quarto
   const PLACES = [
     ['computer', 'Computador'], ['shelf', 'Estante'], ['window', 'Janela'],
     ['charger', 'Carregador'], ['board', 'Lousa'], ['bed', 'Cama'],
@@ -165,7 +170,7 @@
         $('roomDlg').close();
         if (!body.on) $('bodyBtn').click();
         body.go(place);
-        show({ text: `Indo para: ${label.toLowerCase()}!` }, { speak: false });
+        show({ text: `Pestinha indo para: ${label.toLowerCase()}!` }, { speak: false });
       });
       box.append(b);
     }
@@ -173,10 +178,33 @@
   });
 
   $('feedCatBtn').onclick = () => { show({ text: brain.cat.feed() }); $('catInfo').textContent = brain.cat.report(); };
-  $('petCatBtn').onclick = () => { show({ text: brain.cat.pet() }); $('catInfo').textContent = brain.cat.report(); };
+  $('petCatBtn').onclick = () => {
+    show({ text: brain.cat.pet() });
+    body.triggerPetting(true);
+    $('catInfo').textContent = brain.cat.report();
+  };
   $('playCatBtn').onclick = () => { show({ text: brain.cat.play() }); $('catInfo').textContent = brain.cat.report(); };
+  $('nameCatBtn').onclick = () => {
+    const n = prompt('Qual o novo nome do gato?', brain.cat.name);
+    if (n && n.trim()) {
+      brain.cat.name = n.trim();
+      brain.cat.save();
+      $('catInfo').textContent = brain.cat.report();
+    }
+  };
 
-  // Leitura Universal de Documentos & Imagens
+  // Monitor do PC em 3D
+  $('btnApplyPc').onclick = () => {
+    const val = $('pcUrlInput').value.trim();
+    if (val) {
+      body.updateScreenTexture('Pesquisa Ativa', val);
+      body.screenTex.needsUpdate = true;
+      send(val);
+    }
+    $('pcModal').close();
+  };
+
+  // Leitura de Documentos e Imagens
   $('learnBtn').addEventListener('click', () => $('learn').showModal());
 
   $('universalFile').addEventListener('change', async e => {
@@ -236,12 +264,9 @@
   function renderMemory() {
     const ul = $('memList');
     ul.replaceChildren();
-    const rows = mem.items.slice(-30).reverse();
-    for (const it of rows) {
+    for (const it of mem.items.slice(-30).reverse()) {
       const li = document.createElement('li');
-      const span = document.createElement('span');
-      span.textContent = `[${it.type}] ${it.text.slice(0, 100)}`;
-      li.append(span);
+      li.textContent = `[${it.type}] ${it.text.slice(0, 100)}`;
       ul.append(li);
     }
 
@@ -299,7 +324,7 @@
     location.reload();
   });
 
-  // Ciclos autonomos de fundo
+  // Ciclos autonomos
   setInterval(async () => {
     if (!prefs.study || !ready || document.hidden) return;
     try { await brain.study.tick(); } catch {}

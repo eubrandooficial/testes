@@ -1,4 +1,4 @@
-/** LUX - Rosto 2D com suporte a Carinho (arrastar) */
+/** LUX - Rosto 2D: Carinho seguro e olhar fluido */
 class LuxFace {
   constructor(svg, onPet) {
     this.svg = svg;
@@ -9,48 +9,54 @@ class LuxFace {
     let isTouching = false;
     let strokeDistance = 0;
     let lastX = 0, lastY = 0;
+    let petCooldown = false;
 
-    // Acompanha o olhar
+    // Acompanha a ponta do dedo / mouse
     addEventListener('pointermove', e => {
       if (!this.look) return;
-      this.look.style.translate = `${(e.clientX / innerWidth - .5) * 8}px ${(e.clientY / innerHeight - .5) * 6}px`;
+      const x = (e.clientX / innerWidth - 0.5) * 8;
+      const y = (e.clientY / innerHeight - 0.5) * 6;
+      this.look.style.transform = `translate(${x}px, ${y}px)`;
     }, { passive: true });
 
-    // Detecção de Carinho (segurar e arrastar em cima do rostinho)
+    // Início do toque/clique no rosto
     svg.addEventListener('pointerdown', e => {
       isTouching = true;
       strokeDistance = 0;
       lastX = e.clientX;
       lastY = e.clientY;
-      svg.setPointerCapture?.(e.pointerId);
     });
 
+    // Arrasto (Carinho na cabeça)
     svg.addEventListener('pointermove', e => {
-      if (!isTouching) return;
+      if (!isTouching || petCooldown) return;
       const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
       strokeDistance += dist;
       lastX = e.clientX;
       lastY = e.clientY;
 
-      // Se arrastou o suficiente na área do rosto, ativa o carinho
-      if (strokeDistance > 140) {
+      if (strokeDistance > 90) {
         strokeDistance = 0;
+        petCooldown = true;
         this.setState('happy');
         if (this.onPet) this.onPet();
+        setTimeout(() => { petCooldown = false; }, 3000);
       }
     });
 
-    const finishPet = () => { isTouching = false; strokeDistance = 0; };
-    svg.addEventListener('pointerup', finishPet);
-    svg.addEventListener('pointercancel', finishPet);
+    const stopTouch = () => { isTouching = false; strokeDistance = 0; };
+    svg.addEventListener('pointerup', stopTouch);
+    svg.addEventListener('pointercancel', stopTouch);
 
-    // Piscada natural
+    // Piscada
     const blink = () => {
       if (this.look) {
-        this.look.style.scale = '1 .08';
-        setTimeout(() => { if (this.look) this.look.style.scale = ''; }, 120);
+        this.look.style.transform = 'scale(1, 0.08)';
+        setTimeout(() => {
+          if (this.look) this.look.style.transform = '';
+        }, 120);
       }
-      setTimeout(blink, 2400 + Math.random() * 3000);
+      setTimeout(blink, 2500 + Math.random() * 3000);
     };
     setTimeout(blink, 2000);
   }

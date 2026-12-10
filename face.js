@@ -15,7 +15,7 @@ class LuxFace {
     setTimeout(blink, 2000);
   }
   setState(state) {
-    this.svg.classList.remove('listening', 'thinking', 'speaking', 'happy');
+    this.svg.classList.remove('listening', 'thinking', 'speaking', 'happy', 'sleeping');
     if (state !== 'idle') this.svg.classList.add(state);
   }
 }

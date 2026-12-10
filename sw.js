@@ -1,6 +1,6 @@
 // LUX - deixa o app funcionando sem internet
-const CACHE = 'lux-v3';
-const FILES = ['./', 'index.html', 'app.js', 'memory.js', 'search.js', 'brain.js', 'voice.js', 'face.js', 'body3d.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'lux-v4';
+const FILES = ['./', 'index.html', 'app.js', 'memory.js', 'search.js', 'brain.js', 'voice.js', 'face.js', 'body3d.js', 'study.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith('lux-') && k !== CACHE).map(k => caches.delete(k))))

@@ -37,7 +37,7 @@ class LuxBody {
   // computer | shelf | window | charger | center
   go(place) {
     if (!this.on) return Promise.resolve();
-    const spots = { computer: [-2.15, -0.8, -Math.PI / 2, 1], shelf: [1.7, -2.3, Math.PI, 0], window: [-0.6, -2.5, Math.PI, 0], charger: [2.4, 0.9, -0.4, 0], center: [0, 0.8, 0, 0] };
+    const spots = { computer: [-2.15, -0.8, -Math.PI / 2, 1], shelf: [1.7, -2.3, Math.PI, 0], window: [-0.6, -2.5, Math.PI, 0], charger: [2.4, 0.9, -0.4, 0], board: [-3.1, 1.9, -Math.PI / 2, 0], bed: [1.6, 2.2, Math.PI / 2, 1], toys: [0.4, -0.6, Math.PI, 0], center: [0, 0.8, 0, 0] };
     const [x, z, h, sit] = spots[place] || [place.x, place.z, 0, 0];
     this.arrive();
     this.place = typeof place === 'string' ? place : 'walk';
@@ -84,6 +84,18 @@ class LuxBody {
     b(3.15, 0.85, 1.1, 0.14, 1.7, 0.5, '#4a5a70', null, 2);
     b(3.2, 0.3, -3.2, 0.5, 0.6, 0.5, '#c76b4a', null, 2);
     b(3.2, 0.95, -3.2, 0.75, 0.7, 0.75, '#3f9b62', null, 2);
+    // cama, lousa, brinquedos, abajur
+    b(2.6, 0.22, 2.2, 1.6, 0.3, 1.0, '#e4574c', null, 2);
+    b(2.6, 0.42, 2.2, 1.5, 0.1, 0.9, '#ffffff', null, 2);
+    b(3.25, 0.5, 2.2, 0.2, 0.25, 0.6, '#f2c14e', null, 2);
+    b(-3.95, 1.75, 1.9, 0.05, 1.1, 1.6, '#2c5a3d', null, 2);
+    b(-3.9, 1.18, 1.9, 0.1, 0.05, 1.6, '#8f6240', null, 2);
+    b(0.6, 0.14, -1.0, 0.28, 0.28, 0.28, '#f2c14e', null, 2);
+    b(0.15, 0.12, -1.2, 0.24, 0.24, 0.24, '#e4574c', null, 2);
+    b(0.35, 0.36, -1.15, 0.2, 0.2, 0.2, '#4caf7d', null, 2);
+    b(-0.8, 0.12, -1.4, 0.26, 0.26, 0.26, '#9a6fd0', null, 2);
+    b(3.5, 0.5, 1.2, 0.1, 1.0, 0.1, '#ccc', null, 2);
+    b(3.5, 1.1, 1.2, 0.4, 0.3, 0.4, '#ffd45a', null, 2);
     return f;
   }
 
@@ -119,7 +131,7 @@ class LuxBody {
     const head = this.box([], 0, hy, 0, 0.62, 0.52, 0.52, '#3ba3f3', world, 2);
     // rosto da Lux desenhado na frente da cabeça
     const q = (x, y, w, h) => ({ pts: [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]].map(([a, b]) => world([a, hy + b, 0.265])), color: '#fff', flat: true });
-    const lid = t % 3800 < 130 ? 0.015 : 0.085;
+    const lid = this.state === 'sleeping' || t % 3800 < 130 ? 0.015 : 0.085;
     const mouth = this.state === 'speaking' ? 0.04 + Math.abs(Math.sin(t / 95)) * 0.09 : 0.05;
     head[0].decals = [q(-0.13, 0.04, 0.1, lid), q(0.13, 0.04, 0.1, lid), q(0, -0.13, 0.38, mouth), q(-0.14, 0.16, 0.17, 0.035), q(0.14, 0.16, 0.17, 0.035)];
     return out.concat(head);
@@ -130,10 +142,10 @@ class LuxBody {
     const turn = (to, k) => { const d = Math.atan2(Math.sin(to - this.heading), Math.cos(to - this.heading)); this.heading += d * Math.min(1, dt * k); return Math.abs(d); };
     const g = this.goal;
     if (!g) {
-      if (this.state === 'idle' && t > this.nextWander) {
+      if (this.state === 'idle' && t > this.nextWander && !this.asleep) {
         this.nextWander = t + 9000 + Math.random() * 8000;
         if (Math.random() < 0.5) this.go({ x: Math.random() * 2.6 - 0.8, z: Math.random() * 2.2 - 0.4 });
-        else this.go(['center', 'shelf', 'window'][Math.floor(Math.random() * 3)]);
+        else this.go(['center', 'shelf', 'window', 'board', 'toys'][Math.floor(Math.random() * 5)]);
       }
       return;
     }
@@ -213,6 +225,12 @@ class LuxBody {
       poly(v, shade(face.color, light));
       face.decals?.forEach(d => flat(d.pts, d.color));
     }
+    // letras na lousa quando ele estuda
+    if (this.letters) for (let i = 0; i < Math.min(18, this.letters.length); i++) {
+      const y = 2.15 - Math.floor(i / 6) * 0.28, z = 1.25 + (i % 6) * 0.22, live = this.place === 'board' && i === Math.floor(t / 400) % 18;
+      flat([[-3.92, y, z], [-3.92, y, z + 0.12], [-3.92, y + 0.14, z + 0.12], [-3.92, y + 0.14, z]], live ? '#ffd45a' : '#e9f3ea');
+    }
+    if (this.state === 'sleeping' && this.place === 'bed') { g.fillStyle = '#fff'; g.font = '20px sans-serif'; g.fillText('z Z z'.slice(0, 1 + Math.floor(t / 500) % 5), W * 0.7, H * 0.35); }
     // texto correndo na tela do computador
     if (cy * 1 > -1) {
       const busy = this.place === 'computer' && this.sit > 0.9;

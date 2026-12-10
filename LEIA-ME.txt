@@ -1,4 +1,4 @@
-LUX - leve, para celular, funciona offline
+PESTINHA - leve, para celular, funciona offline
 
 PUBLICAR (necessário uma vez): envie TODOS os arquivos desta pasta para o GitHub Pages ou Netlify.
 Abra o link https no celular > menu do navegador > "Adicionar à tela inicial".

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3ba3f3">
-<title>Lux AI</title>
+<title>Pestinha</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -43,6 +43,7 @@ textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #c8db
 dialog h3 { margin-bottom: 8px; } dialog h4 { margin: 14px 0 6px; font-size: 14px; } dialog p { font-size: 13px; line-height: 1.5; }
 dialog select { background: #e4f1fc; color: #12354f; margin-bottom: 6px; }
 .happy .eye { transform: scaleY(.4); }
+.sleeping .eye { transform: scaleY(.1); } .sleeping .mouth { transform: scale(.4); }
 .happy .mouth { transform: scaleX(1.12); }
 #caption { text-align: center; font-size: 16px; line-height: 1.45; max-height: 22vh; overflow-y: auto; padding: 4px; overflow-wrap: anywhere; }
 #caption small { display: block; opacity: .75; }
@@ -64,13 +65,13 @@ progress { width: 100%; accent-color: #fff; }
 <body>
 <div class="app">
   <header>
-    <span id="status">Lux</span>
-    <span><button id="bodyBtn" aria-pressed="false">3D</button> <button id="learnBtn">Aprender</button> <button id="setBtn">Ajustes</button></span>
+    <span id="status">Pestinha</span>
+    <span><button id="bodyBtn" aria-pressed="false">3D</button> <button id="roomBtn">Quarto</button> <button id="learnBtn">Aprender</button> <button id="setBtn">Ajustes</button></span>
   </header>
   <progress id="progress" max="1" value="0" hidden></progress>
   <div class="stage">
     <div id="faceWrapper">
-      <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto da Lux">
+      <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto do Pestinha">
         <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
         <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
         <g id="look">
@@ -80,7 +81,7 @@ progress { width: 100%; accent-color: #fff; }
         <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
       </svg>
     </div>
-    <canvas id="room" hidden aria-label="Sala 3D da Lux"></canvas>
+    <canvas id="room" hidden aria-label="Sala 3D do Pestinha"></canvas>
   </div>
   <div id="media"></div>
   <div id="caption" aria-live="polite">Toque em qualquer botão ou digite para começar.</div>
@@ -94,9 +95,9 @@ progress { width: 100%; accent-color: #fff; }
 </div>
 
 <dialog id="learn">
-  <h3>Ensinar a Lux</h3>
+  <h3>Ensinar o Pestinha</h3>
   <h4>Cole um texto (aula, anotação, regra)</h4>
-  <textarea id="paste" aria-label="Texto para a Lux aprender"></textarea>
+  <textarea id="paste" aria-label="Texto para o Pestinha aprender"></textarea>
   <button id="learnPaste">Aprender texto</button> <button id="learnFile">Abrir arquivo .txt ou .md</button>
   <h4>Pacotes para usar offline (baixe com internet)</h4>
   <div id="packs"></div>
@@ -108,11 +109,18 @@ progress { width: 100%; accent-color: #fff; }
   <input type="file" id="textFile" accept=".txt,.md,text/plain" hidden>
 </dialog>
 
+<dialog id="roomDlg">
+  <h3>Quarto do Pestinha</h3>
+  <p id="studyInfo"></p>
+  <div id="roomActs"></div>
+  <button class="close">Fechar</button>
+</dialog>
+
 <dialog id="settings">
   <h3>Ajustes</h3>
-  <button id="auto" aria-pressed="true">Iniciativa: ligada</button>
+  <button id="auto" aria-pressed="true">Iniciativa: ligada</button> <button id="chat" aria-pressed="true">Falar sozinho: ligado</button> <button id="studyTgl" aria-pressed="true">Estudo a cada minuto: ligado</button>
   <h4>IA extra (opcional)</h4>
-  <p>Deixa a conversa mais solta, mas baixa centenas de MB e pesa no celular. A Lux funciona sem ela.</p>
+  <p>Deixa a conversa mais solta, mas baixa centenas de MB e pesa no celular. O Pestinha funciona sem ela.</p>
   <select id="model" aria-label="IA extra"><option value="">Desligada (leve)</option><option value="mini">Mini</option><option value="medio">Média (aparelho forte)</option></select>
   <h4>Memória</h4>
   <ul id="memList"></ul>
@@ -123,6 +131,7 @@ progress { width: 100%; accent-color: #fff; }
 
 <script src="memory.js"></script>
 <script src="search.js"></script>
+<script src="study.js"></script>
 <script src="brain.js"></script>
 <script src="voice.js"></script>
 <script src="face.js"></script>

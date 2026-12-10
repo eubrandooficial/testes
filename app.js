@@ -1,4 +1,4 @@
-/** LUX - Liga os módulos */
+/** PESTINHA - Liga os módulos */
 const $ = id => document.getElementById(id);
 const memory = new LuxMemory();
 const brain = new LuxBrain(memory, LuxSearch);
@@ -6,10 +6,11 @@ const voice = new LuxVoice();
 const face = new LuxFace($('face'));
 const body = new LuxBody($('room'));
 
-const QUIET_MS = 90000, MAX_SOLO = 3;
+const QUIET_MS = 60000, MAX_SOLO = 4;
+let chatty = pref('p_chat') !== '0', studying = pref('p_study') !== '0', sleeping = false, nextChat = Date.now() + 40000;
 let autonomy = true, started = false, solo = 0, lastActivity = Date.now(), queue = Promise.resolve();
 const pref = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } };
-const idleName = () => navigator.onLine ? 'Lux' : 'Lux offline';
+const idleName = () => navigator.onLine ? 'Pestinha' : 'Pestinha offline';
 const status = t => { $('status').textContent = t; };
 const expression = s => { face.setState(s); body.setState(s); };
 
@@ -64,6 +65,7 @@ function begin() {
 function ask(said) {
   begin();
   solo = 0;
+  if (sleeping) { sleeping = body.asleep = false; body.go('center'); }
   voice.stop();
   run(() => brain.process(said), said);
 }
@@ -179,11 +181,11 @@ $('model').onchange = () => {
   $('settings').close();
   if (size) loadExtra(size); else location.reload();
 };
-$('wipe').onclick = async () => { if (confirm('Apagar toda a memória da Lux?')) { await memory.clear(); brain.history = []; renderMemory(); } };
+$('wipe').onclick = async () => { if (confirm('Apagar toda a memória do Pestinha?')) { await memory.clear(); brain.history = []; renderMemory(); } };
 $('export').onclick = async () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([await memory.exportData()], { type: 'application/json' }));
-  a.download = 'lux-memoria.json';
+  a.download = 'pestinha-memoria.json';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
@@ -193,6 +195,49 @@ $('file').onchange = async () => {
   catch (e) { alert(e.message); }
   $('file').value = '';
 };
+
+// ---- Quarto ----
+const ROOM = [['Estudar na lousa', 'board', 'Vou praticar as letras na lousa!'], ['Brincar', 'toys', 'Oba, hora de brincar com os blocos!'], ['Ler na estante', 'shelf', 'Vou pegar um livro.'], ['Olhar a janela', 'window', 'Olha que bonito lá fora.'], ['Computador', 'computer', 'Vou pesquisar umas coisas.'], ['Recarregar', 'charger', 'Recarregando a bateria...'], ['Dormir', 'bed', 'Boa noite... zzz'], ['Acordar', 'center', 'Acordei! Bom dia!']];
+for (const [label, place, line] of ROOM) {
+  const b = Object.assign(document.createElement('button'), { textContent: label });
+  b.onclick = () => {
+    $('roomDlg').close();
+    if (!body.on) set3D(true);
+    sleeping = place === 'bed';
+    body.asleep = sleeping;
+    run(async () => {
+      await body.go(place);
+      if (place === 'board') { const n = await brain.study.tick(); updateBoard(); return { text: n ? line + ' ' + n.text : line }; }
+      return { text: line };
+    });
+    if (sleeping) setTimeout(() => expression('sleeping'), 4000);
+  };
+  $('roomActs').append(b);
+}
+function updateBoard() { if (brain.study.s) body.letters = brain.study.s.letters.concat(brain.study.s.words.slice(-12).map(w => w[0])); }
+$('roomBtn').onclick = async () => { begin(); await memory.ready; await brain.study.load(); $('studyInfo').textContent = brain.study.report(); $('roomDlg').showModal(); };
+const toggle = (id, label, get, set) => { const upd = () => { $(id).textContent = `${label}: ${get() ? 'ligado' : 'desligado'}`; $(id).setAttribute('aria-pressed', get()); }; $(id).onclick = () => { set(!get()); upd(); }; upd(); };
+toggle('chat', 'Falar sozinho', () => chatty, v => { chatty = v; pref('p_chat', v ? '1' : '0'); });
+toggle('studyTgl', 'Estudo a cada minuto', () => studying, v => { studying = v; pref('p_study', v ? '1' : '0'); });
+
+// estuda a cada minuto, mesmo sem ninguém por perto (com o app aberto)
+setInterval(async () => {
+  if (!studying || sleeping) return;
+  await memory.ready;
+  const note = await brain.study.tick().catch(() => null);
+  updateBoard();
+  if (note && started && chatty && !voice.busy && !document.hidden && !document.querySelector('dialog[open]') && Math.random() < 0.35) {
+    if (body.on) body.go('board');
+    run(async () => note);
+  }
+}, 60000);
+// fala sozinho de vez em quando, em horários aleatórios
+setInterval(() => {
+  if (!started || !chatty || sleeping || document.hidden || voice.busy || document.querySelector('dialog[open]') || $('text').value) return;
+  if (Date.now() < nextChat || Date.now() - lastActivity < 25000) return;
+  nextChat = Date.now() + 45000 + Math.random() * 120000;
+  run(() => brain.chatter());
+}, 5000);
 
 // ---- Iniciativa ----
 setInterval(() => {
@@ -208,5 +253,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) voic
 
 status(idleName());
 if (pref('lux_3d')) set3D(true);
+memory.ready.then(() => brain.study.load()).then(updateBoard);
 if (pref('lux_model')) { $('model').value = pref('lux_model'); loadExtra(pref('lux_model')); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));

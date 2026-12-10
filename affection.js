@@ -1,17 +1,14 @@
-/**
- * PESTINHA v2 - Psicologia, Humor, Birra e Afeto
- * Modela: Energia, Curiosidade, Mau-humor/Birra e Mágoa persistida.
- */
+/** PESTINHA - Laco de amizade, estado de humor, birra e psicologia */
 class LuxAffection {
   constructor(memory) {
     this.mem = memory;
-    this.data = { xp: 0, petCount: 0, energy: 100, curiosity: 80, tantrum: 0, lastSeen: Date.now() };
+    this.data = { xp: 0, petCount: 0, praises: 0, energy: 90, tantrum: 0, lastSeen: Date.now() };
     this.ready = this.load();
   }
 
   async load() {
     this.data = await this.mem.get('affection', this.data);
-    this.evaluateAbsence();
+    this.checkAbsence();
     return this.data;
   }
 
@@ -20,61 +17,71 @@ class LuxAffection {
     return this.mem.set('affection', this.data);
   }
 
-  evaluateAbsence() {
-    const now = Date.now();
-    const hours = (now - (this.data.lastSeen || now)) / (1000 * 60 * 60);
-    if (hours > 24) {
-      this.data.tantrum = Math.min(100, this.data.tantrum + Math.round(hours * 2));
-      this.mem.addGrudge(`Você sumiu por mais de ${Math.round(hours)} horas sem me avisar!`, Math.round(hours / 12));
+  checkAbsence() {
+    const diffHours = (Date.now() - (this.data.lastSeen || Date.now())) / (1000 * 60 * 60);
+    if (diffHours > 20) {
+      this.data.tantrum = Math.min(100, Math.round(this.data.tantrum + diffHours * 1.5));
+      this.mem.addGrudge(`Voce ficou fora por mais de ${Math.round(diffHours)} horas sem me dizer nada.`);
     } else {
       this.data.tantrum = Math.max(0, this.data.tantrum - 10);
     }
   }
 
   get isTantrum() { return this.data.tantrum >= 50; }
-  get isSleepy() { return this.data.energy <= 20; }
 
   get level() {
     const xp = this.data.xp;
-    if (xp < 60) return 1;
-    if (xp < 180) return 2;
-    if (xp < 400) return 3;
-    if (xp < 800) return 4;
+    if (xp < 50) return 1;
+    if (xp < 150) return 2;
+    if (xp < 350) return 3;
+    if (xp < 700) return 4;
     return 5;
   }
 
   get title() {
-    const t = { 1: 'Humano Estranho', 2: 'Companheiro', 3: 'Mestre Amigo', 4: 'Grande Mentor', 5: 'Meu Eterno Mestre' };
-    return t[this.level];
+    const titles = { 1: 'Amigo', 2: 'Grande Amigo', 3: 'Mentor', 4: 'Mestre Querido', 5: 'Meu Eterno Mestre' };
+    return titles[this.level];
   }
 
-  async addXP(n) {
-    const old = this.level;
-    this.data.xp += n;
-    this.data.curiosity = Math.min(100, this.data.curiosity + 5);
+  async addXP(points) {
+    const oldLevel = this.level;
+    this.data.xp += points;
     await this.save();
-    return { leveledUp: this.level > old, level: this.level, title: this.title };
+    return { leveledUp: this.level > oldLevel, level: this.level, title: this.title };
   }
 
   async pet() {
     this.data.petCount++;
     if (this.data.tantrum > 0) {
-      this.data.tantrum = Math.max(0, this.data.tantrum - 25);
+      this.data.tantrum = Math.max(0, this.data.tantrum - 30);
       await this.save();
-      return { speech: 'Humpf... Fazer carinho na cabeça agora não apaga seu sumiço, mas confesso que é bom.', leveledUp: false };
+      return { speech: 'Ainda estou meio chateado pelo seu sumico, mas o carinho ajuda a perdoar...', leveledUp: false };
     }
     const res = await this.addXP(4);
-    const falas = [
-      'Gostei do cafuné... Faz de novo!',
-      'Hehe, fez cócega nos meus circuitos!',
-      'Assim eu fico manhoso, mestre...',
-      'Cafuné quentinho! Minha birra evaporou toda.'
+    const pets = [
+      'Gostei do carinho... Hehe!',
+      'Que bom esse cafune! Faz de novo?',
+      'Seu carinho me deixa tao feliz, mestre!',
+      'Humm... Que quentinho! Adoro quando voce cuida de mim.',
+      'Bip bop! Gostei muito!'
     ];
-    return { speech: falas[Math.floor(Math.random() * falas.length)], ...res };
+    const speech = pets[Math.floor(Math.random() * pets.length)];
+    return { speech, ...res };
+  }
+
+  async forgive() {
+    this.data.tantrum = 0;
+    await this.mem.clearGrudges();
+    await this.save();
+    return 'Tudo bem, maguas esquecidas. Estamos em paz de novo!';
   }
 
   report() {
-    return `Nível ${this.level} (${this.title}) | Energia: ${this.data.energy}% | Curiosidade: ${this.data.curiosity}% | Birra: ${this.data.tantrum}%`;
+    return `Nosso laco: Nivel ${this.level} (${this.title}). XP: ${this.data.xp}. Carinhos recebidos: ${this.data.petCount}.`;
+  }
+
+  psychReport() {
+    return `Energia: ${this.data.energy}%. Nivel de birra acumulada: ${this.data.tantrum}%.`;
   }
 }
 window.LuxAffection = LuxAffection;

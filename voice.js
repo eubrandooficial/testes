@@ -1,14 +1,15 @@
-/** LUX - Voz: escuta e fala usando os recursos do próprio navegador */
+/** PESTINHA - Sintese de voz e escuta com vozes do conselho e sincronizacao labial */
 class LuxVoice {
   constructor() {
     this.synth = window.speechSynthesis || null;
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     this.rec = SR ? new SR() : null;
-    this.micOn = false;     // o usuário quer o microfone ligado
-    this.busy = false;      // pensando ou falando: não escuta
+    this.micOn = false;
+    this.busy = false;
     this.listening = false;
     this.turn = 0;
     this.voice = null;
+    this.onBoundary = null;
     this.onResult = null;
     this.onState = null;
     this.onError = null;
@@ -16,7 +17,7 @@ class LuxVoice {
     if (this.synth) {
       const choose = () => {
         const pt = this.synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
-        const br = pt.filter(v => /br/i.test(v.lang)).sort((a, b) => b.localService - a.localService);   // vozes do aparelho funcionam offline
+        const br = pt.filter(v => /br/i.test(v.lang)).sort((a, b) => b.localService - a.localService);
         const pool = br.length ? br : pt;
         this.voice = pool.find(v => /daniel|ant[oô]nio|felipe|ricardo|male|homem/i.test(v.name)) ||
           pool.find(v => /natural|neural/i.test(v.name)) || pool[0] || null;
@@ -24,6 +25,7 @@ class LuxVoice {
       choose();
       this.synth.onvoiceschanged = choose;
     }
+
     if (this.rec) {
       this.rec.lang = 'pt-BR';
       this.rec.onstart = () => { this.listening = true; this.onState?.('listening'); };
@@ -34,42 +36,46 @@ class LuxVoice {
       this.rec.onerror = e => {
         if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) {
           this.micOn = false;
-          this.onError?.('Microfone bloqueado ou indisponível. Dá para digitar.');
+          this.onError?.('Microfone bloqueado ou indisponivel.');
         }
       };
       this.rec.onend = () => {
         this.listening = false;
         if (!this.busy) this.onState?.('idle');
-        setTimeout(() => this.listen(), 350);
+        if (this.micOn && !this.busy) setTimeout(() => this.listen(), 350);
       };
     }
   }
 
   listen() {
     if (!this.rec || !this.micOn || this.busy || this.listening || document.hidden) return;
-    try { this.rec.start(); } catch (e) {}
+    try { this.rec.start(); } catch {}
   }
-  pause() { try { this.rec?.abort(); } catch (e) {} }
+
+  pause() { try { this.rec?.abort(); } catch {} }
   stop() { this.turn++; this.synth?.cancel(); }
 
-  // Fala em pedaços: textos longos travam a síntese de alguns navegadores
-  async speak(text) {
+  async speak(text, { pitch = 1.05, rate = 1.05 } = {}) {
     if (!this.synth) return;
     const turn = ++this.turn;
     this.synth.cancel();
-    const parts = text.match(/[^.!?;]{1,180}([.!?;]+|\s|$)/g) || [text];
+    const parts = text.match(/[^.!?;]{1,160}([.!?;]+|\s|$)/g) || [text];
     for (const part of parts) {
       if (turn !== this.turn) return;
-      await new Promise(resolve => {
+      await new Promise(res => {
         const u = new SpeechSynthesisUtterance(part);
         u.lang = 'pt-BR';
-        u.rate = 1.05;
-        u.pitch = 0.8;
+        u.pitch = pitch;
+        u.rate = rate;
         if (this.voice) u.voice = this.voice;
-        // proteção para quando o navegador não avisa que terminou
-        const guard = setTimeout(done, 3000 + part.length * 130);
-        function done() { clearTimeout(guard); resolve(); }
-        u.onend = u.onerror = done;
+
+        u.onboundary = e => this.onBoundary?.(e);
+        const guard = setTimeout(() => { this.onBoundary?.(null); res(); }, 3000 + part.length * 120);
+        u.onend = u.onerror = () => {
+          clearTimeout(guard);
+          this.onBoundary?.(null);
+          res();
+        };
         this.synth.speak(u);
       });
     }

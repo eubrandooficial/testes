@@ -1,11 +1,11 @@
 {
-  "name": "Pestinha v2",
+  "name": "Pestinha",
   "short_name": "Pestinha",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#121924",
-  "theme_color": "#121924",
+  "background_color": "#3ba3f3",
+  "theme_color": "#3ba3f3",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

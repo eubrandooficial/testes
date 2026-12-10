@@ -3,265 +3,213 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a2634">
-<title>Pestinha v2 - Companheiro Autônomo</title>
+<meta name="theme-color" content="#3ba3f3">
+<title>Pestinha</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 
-<!-- Bibliotecas CDN leves e sob demanda -->
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+<!-- Bibliotecas sob demanda para leitura de documentos e OCR -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 
 <style>
-:root {
-  --bg-primary: #121924;
-  --bg-card: rgba(26, 38, 52, 0.88);
-  --accent: #3ba3f3;
-  --accent-gold: #f2c14e;
-  --accent-coral: #e4574c;
-  --accent-green: #4caf7d;
-  --text: #f0f6fc;
-  --text-muted: #8b9bb4;
-  --border: rgba(255, 255, 255, 0.12);
-}
-
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: var(--bg-primary); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-.app { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); max-width: 768px; margin: auto; position: relative; }
+html, body { height: 100%; overflow: hidden; background: #3ba3f3; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
+.app { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); max-width: 640px; margin: auto; position: relative; }
 
-/* Cabeçalho */
-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; z-index: 50; }
-.status-pill { display: flex; align-items: center; gap: 6px; background: var(--bg-card); padding: 5px 12px; border-radius: 16px; border: 1px solid var(--border); }
-.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); transition: background .3s; }
-.status-dot.tantrum { background: var(--accent-coral); animation: pulse .8s infinite; }
-.status-dot.sleepy { background: var(--accent-gold); }
-
+/* Cabecalho original */
+header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; z-index: 50; position: relative; }
 button, select, input { font: inherit; color: inherit; }
-button { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 7px 12px; cursor: pointer; user-select: none; transition: all .15s ease; backdrop-filter: blur(8px); }
-button:active { filter: brightness(1.25); transform: scale(0.97); }
-button.on { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 0 12px rgba(59, 163, 243, 0.4); }
+button, select { background: rgba(255,255,255,.2); border: 0; border-radius: 20px; padding: 8px 14px; cursor: pointer; user-select: none; }
+button:active { filter: brightness(1.2); }
+button.on { background: #fff; color: #1470b8; }
+select option { color: #123; }
 
-/* Palco Central */
+/* Palco central */
 .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; z-index: 10; }
-#faceWrapper { animation: float 4.5s ease-in-out infinite alternate; pointer-events: auto; }
-@keyframes float { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+#faceWrapper { animation: float 5s ease-in-out infinite alternate; pointer-events: auto; }
+@keyframes float { from { transform: translateY(-8px); } to { transform: translateY(8px); } }
 
-.face { width: min(72vw, 32dvh, 280px); height: min(72vw, 32dvh, 280px); cursor: grab; touch-action: none; filter: drop-shadow(0 12px 28px rgba(0,0,0,0.45)); }
+.face { width: min(70vw, 34dvh, 300px); height: min(70vw, 34dvh, 300px); overflow: visible; cursor: grab; touch-action: none; }
 .face:active { cursor: grabbing; }
-.px-elem { fill: #fff; stroke: #fff; transform-box: fill-box; transform-origin: center; transition: transform .2s ease-out, fill .2s; }
-#look { transform-box: fill-box; transform-origin: center; transition: transform .12s ease-out; }
+.px-elem { fill: #fff; stroke: #fff; }
+.px-elem, #look { transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out; }
 
-/* Estados emocionais da face */
-.listening .brow-left { transform: translateY(-8px) rotate(-8deg); }
-.listening .brow-right { transform: translateY(-8px) rotate(8deg); }
-.thinking .brow-left { transform: translateY(-12px) rotate(-16deg); }
-.thinking .brow-right { transform: translateY(3px) rotate(4deg); }
-.thinking .mouth { transform: scaleX(0.7) translateY(2px); }
-.speaking .mouth { transform-origin: center; }
-.happy .eye { transform: scaleY(0.25) translateY(-4px); }
-.happy .mouth { transform: scale(1.15, 1.4); }
-.tantrum .brow-left { transform: translateY(7px) rotate(22deg); }
-.tantrum .brow-right { transform: translateY(7px) rotate(-22deg); }
-.tantrum .mouth { transform: translateY(6px) scaleX(0.85); fill: var(--accent-coral); stroke: var(--accent-coral); }
-.skeptic .brow-left { transform: translateY(-12px) rotate(-15deg); }
-.skeptic .brow-right { transform: translateY(4px); }
-.skeptic .eye-right { transform: scale(0.6); }
-.sleeping .eye { transform: scaleY(0.08); }
-.sleeping .mouth { transform: scale(0.3); }
+/* Expressoes faciais */
+.listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
+.listening .brow-right { transform: translateY(-7px) rotate(6deg); }
+.listening .eye { transform: scale(1.15); }
+.thinking .brow-left { transform: translateY(-11px) rotate(-14deg); }
+.thinking .brow-right { transform: translateY(2px) rotate(2deg); }
+.thinking .eye-left { transform: translateY(-4px); }
+.thinking .eye-right { transform: translateY(3px); }
+.thinking .mouth { transform: scale(.75); }
+.speaking .brow { transform: translateY(-3px); }
+.speaking .mouth { animation: talk .32s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scaleY(.6); } to { transform: scaleY(1.8); } }
+.happy .eye { transform: scaleY(.3) translateY(-4px); }
+.happy .mouth { transform: scaleX(1.2) scaleY(1.5); }
+.tantrum .brow-left { transform: translateY(6px) rotate(20deg); }
+.tantrum .brow-right { transform: translateY(6px) rotate(-20deg); }
+.skeptic .brow-left { transform: translateY(-12px) rotate(-16deg); }
+.skeptic .brow-right { transform: translateY(3px); }
+.sleeping .eye { transform: scaleY(.1); } 
+.sleeping .mouth { transform: scale(.4); }
 
-/* Quarto e Câmeras */
-#room { width: 100%; height: 100%; position: absolute; inset: 0; border-radius: 16px; }
-#tvDebate { position: absolute; top: 12px; left: 12px; right: 12px; background: rgba(10, 16, 26, 0.94); border: 2px solid var(--accent); border-radius: 12px; padding: 10px; font-size: 13px; z-index: 65; box-shadow: 0 10px 30px rgba(0,0,0,0.6); backdrop-filter: blur(10px); }
-#tvDebate .tv-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--accent-gold); margin-bottom: 6px; font-weight: 700; text-transform: uppercase; }
-#tvDebate .speaker { font-weight: bold; margin-right: 6px; }
+#room { width: 100%; height: 100%; position: absolute; inset: 0; }
 
-/* Pet Overlay */
-.pet-badge { position: absolute; bottom: 8px; right: 8px; background: rgba(20, 30, 44, 0.85); border: 1px solid var(--border); border-radius: 14px; padding: 4px 10px; font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; z-index: 45; }
-
-/* Legenda e Diálogo */
-#caption { text-align: center; font-size: 15px; line-height: 1.4; max-height: 16vh; overflow-y: auto; padding: 6px 12px; overflow-wrap: anywhere; z-index: 50; }
-#caption small { display: block; color: var(--text-muted); font-size: 12px; margin-bottom: 3px; }
-#media { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; z-index: 50; }
-#media img { height: 14vh; max-width: 75vw; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); }
+/* Legenda e midias */
+#caption { text-align: center; font-size: 15px; line-height: 1.45; max-height: 18vh; overflow-y: auto; padding: 6px; overflow-wrap: anywhere; z-index: 50; position: relative; }
+#caption small { display: block; opacity: .8; font-size: 12px; margin-bottom: 3px; }
+#media { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; flex-shrink: 0; z-index: 50; position: relative; }
+#media img { height: 16vh; max-width: 80vw; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.2); }
+#links { display: flex; gap: 12px; overflow-x: auto; white-space: nowrap; font-size: 12px; flex-shrink: 0; z-index: 50; position: relative; }
+#links a { color: #fff; }
 #media:empty, #links:empty { display: none; }
-#links { display: flex; gap: 10px; overflow-x: auto; white-space: nowrap; font-size: 12px; z-index: 50; padding: 3px 0; }
-#links a { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+#rate { display: flex; justify-content: center; gap: 8px; z-index: 50; position: relative; margin-bottom: 4px; }
+#rate button { padding: 5px 14px; font-size: 12px; }
 
-/* Avaliação e Controles de Entrada */
-#rate { display: flex; justify-content: center; gap: 8px; z-index: 50; margin-bottom: 4px; }
-#rate button { font-size: 11px; padding: 4px 12px; }
+form { display: flex; gap: 8px; margin-top: 6px; z-index: 50; position: relative; }
+form input { flex: 1; min-width: 0; border: 0; border-radius: 22px; padding: 12px 16px; background: rgba(255,255,255,.25); font-size: 16px; color: #fff; }
+form input:focus { outline: 2px solid #fff; }
+input::placeholder { color: rgba(255,255,255,.8); }
 
-form { display: flex; gap: 8px; margin-top: 6px; z-index: 50; }
-form input { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 20px; padding: 12px 18px; background: var(--bg-card); font-size: 15px; color: #fff; outline: none; }
-form input:focus { border-color: var(--accent); box-shadow: 0 0 8px rgba(59, 163, 243, 0.3); }
-
-/* Diálogos modais */
-dialog { width: min(94vw, 560px); max-height: 85dvh; margin: auto; border: 1px solid var(--border); border-radius: 18px; padding: 20px; background: #16202c; color: var(--text); z-index: 1000; box-shadow: 0 16px 40px rgba(0,0,0,0.7); }
-dialog::backdrop { background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); }
-dialog h3 { margin-bottom: 12px; color: var(--accent); }
-dialog h4 { margin: 14px 0 6px; font-size: 13px; color: var(--text-muted); text-transform: uppercase; }
-dialog button { background: rgba(255,255,255,0.08); margin: 4px 4px 4px 0; color: #fff; }
-dialog textarea { width: 100%; min-height: 90px; font: inherit; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 10px; padding: 8px; color: #fff; }
-dialog ul { max-height: 35vh; overflow-y: auto; margin-top: 8px; }
-dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 13px; }
-.close-btn { float: right; background: transparent; border: none; font-size: 18px; color: var(--text-muted); padding: 0 4px; }
+dialog { width: min(92vw, 520px); max-height: 85dvh; margin: auto; border: 0; border-radius: 18px; padding: 18px; color: #12354f; z-index: 1000; }
+dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; color: #12354f; }
+dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid #dde8f0; font-size: 14px; overflow-wrap: anywhere; }
+dialog textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #c8dbea; border-radius: 10px; padding: 8px; color: #12354f; }
+progress { width: 100%; accent-color: #fff; z-index: 60; position: relative; }
+#screen { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); width: min(92%, 480px); background: #16202c; border: 6px solid #2b3440; border-radius: 10px; z-index: 80; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+#screen .bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; font-size: 12px; color: #6fe0ff; }
+#screen .bar button { padding: 2px 8px; }
+#screen iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
 [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="status-pill">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="status">Pestinha v2</span>
-    </div>
+    <span id="status">Pestinha</span>
     <div>
       <button type="button" id="bodyBtn" aria-pressed="false">3D</button>
-      <button type="button" id="petBtn">Pet 🐾</button>
-      <button type="button" id="diaryBtn">Diário 📖</button>
-      <button type="button" id="learnBtn">Estudo 📚</button>
-      <button type="button" id="setBtn">Painel ⚙️</button>
+      <button type="button" id="roomBtn">Quarto</button>
+      <button type="button" id="learnBtn">Aprender</button>
+      <button type="button" id="setBtn">Ajustes</button>
     </div>
   </header>
-
-  <progress id="progress" max="1" value="0" hidden style="width:100%;accent-color:var(--accent);"></progress>
-
+  <progress id="progress" max="1" value="0" hidden></progress>
   <div class="stage">
-    <!-- Rosto Interativo com Expressões do Pestinha -->
     <div id="faceWrapper">
       <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto do Pestinha. Arraste para fazer carinho">
-        <line class="px-elem brow brow-left" x1="42" y1="64" x2="88" y2="86" stroke-width="12" stroke-linecap="round"/>
-        <line class="px-elem brow brow-right" x1="158" y1="64" x2="112" y2="86" stroke-width="12" stroke-linecap="round"/>
+        <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
+        <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
         <g id="look">
-          <rect class="px-elem eye eye-left" x="60" y="94" width="28" height="24" rx="4"/>
-          <rect class="px-elem eye eye-right" x="112" y="94" width="28" height="24" rx="4"/>
+          <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
+          <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
         </g>
-        <rect class="px-elem mouth" id="mouth" x="38" y="140" width="124" height="18" rx="9"/>
+        <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
       </svg>
     </div>
-
-    <!-- Mini TV do Conselho de Personas -->
-    <div id="tvDebate" hidden>
-      <div class="tv-header">
-        <span>Transmissão do Conselho Interno</span>
-        <button type="button" id="closeTv" style="padding:1px 6px;font-size:10px;">✕</button>
+    <div id="screen" hidden>
+      <div class="bar">
+        <span id="screenTitle">Computador</span>
+        <button type="button" id="screenClose" aria-label="Fechar tela">[X]</button>
       </div>
-      <div id="tvBody">Carregando debate...</div>
+      <iframe id="screenFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Video"></iframe>
     </div>
-
-    <!-- Pet Flutuante na Sala -->
-    <div class="pet-badge" id="petBadge">
-      <span id="petIcon">🐱</span>
-      <span id="petStatus">Fagulha (Soneca)</span>
-    </div>
-
-    <!-- Tela do Quarto 3D / Canvas -->
-    <canvas id="room" hidden></canvas>
+    <canvas id="room" hidden aria-label="Sala 3D do Pestinha"></canvas>
   </div>
-
   <div id="media"></div>
-  <div id="caption" aria-live="polite">Passe a mão na minha cabeça, fale comigo ou me ensine algo!</div>
+  <div id="caption" aria-live="polite">Toque no microfone, digite algo ou passe a mao na cabeca dele!</div>
   <div id="links"></div>
-
   <div id="rate" hidden>
-    <button type="button" id="good">Mandou bem! 👍</button>
-    <button type="button" id="bad">Viajou... 👎</button>
+    <button type="button" id="good">Boa resposta</button>
+    <button type="button" id="bad">Errou</button>
   </div>
-
   <form id="form">
-    <button type="button" id="mic" aria-pressed="false" title="Microfone">🎤</button>
-    <button type="button" id="visionBtn" title="Analisar Imagem / Documento">📷</button>
-    <input id="text" placeholder="Diga ou pergunte algo ao Pestinha..." autocomplete="off">
+    <button type="button" id="mic" aria-pressed="false">Mic</button>
+    <input id="text" placeholder="Fale ou digite algo para seu aprendiz..." autocomplete="off" aria-label="Mensagem">
     <button type="submit" id="sendBtn">Enviar</button>
   </form>
 </div>
 
-<!-- Diálogo de Aprendizado & Leitura de Documentos -->
-<dialog id="learnDlg">
-  <button type="button" class="close-btn close">✕</button>
-  <h3>Aprender & Analisar</h3>
-  <h4>Carregar Documento (TXT, MD, PDF, DOCX) ou Imagem (OCR)</h4>
-  <input type="file" id="docFile" accept=".txt,.md,.json,.js,.html,.pdf,.docx,image/*" style="display:block;margin:6px 0;">
+<!-- Janela de Aprendizado, Leitura de Documentos e Imagens -->
+<dialog id="learn">
+  <h3>Ensinar o Pestinha</h3>
+  <h4>Carregar documento ou foto</h4>
+  <p style="font-size:12px;margin-bottom:6px;">Aceita TXT, MD, PDF, DOCX e imagens para analise visual e leitura de texto.</p>
+  <input type="file" id="universalFile" accept=".txt,.md,.json,.js,.html,.pdf,.docx,image/*" style="width:100%;margin-bottom:8px;">
   
-  <h4>Ou Cole um Texto / Artigo</h4>
-  <textarea id="pasteText" placeholder="Cole regras, histórias, aulas..."></textarea>
-  <button type="button" id="btnLearnPaste">Aprender Este Texto</button>
-  
-  <h4>Estudar Link Web ou YouTube</h4>
-  <input id="learnUrlInput" type="url" placeholder="https://..." style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:#111;color:#fff;margin-bottom:6px;">
-  <button type="button" id="btnLearnUrl">Explorar Link</button>
-
-  <h4>Treino & Desafio</h4>
-  <button type="button" id="btnQuiz">Pergunte o que aprendeu</button>
-</dialog>
-
-<!-- Diálogo do Pet Virtual -->
-<dialog id="petDlg">
-  <button type="button" class="close-btn close">✕</button>
-  <h3>Fagulha (Seu Pet de Estimação)</h3>
-  <p id="petDetail" style="margin:8px 0 14px;font-size:14px;color:var(--text-muted);"></p>
+  <h4>Cole um texto (aula, anotacao, regra)</h4>
+  <textarea id="paste" aria-label="Texto para o Pestinha aprender"></textarea>
   <div>
-    <button type="button" id="feedPet">Alimentar 🐟</button>
-    <button type="button" id="petPet">Fazer Cafuné 🖐️</button>
-    <button type="button" id="playPet">Brincar de Laser 🔴</button>
+    <button type="button" id="learnPaste">Aprender texto</button>
   </div>
+  <h4>Link de site ou video do YouTube</h4>
+  <input id="url" type="url" placeholder="https://..." aria-label="Link para estudar" style="width:100%;border:1px solid #c8dbea;border-radius:10px;padding:8px;margin-bottom:6px">
+  <button type="button" id="learnUrl">Estudar link</button>
+  <h4>Treino</h4>
+  <button type="button" id="quiz">Me testa</button>
+  <button type="button" class="close">Fechar</button>
 </dialog>
 
-<!-- Diálogo do Diário de Bordo & Mágoas -->
-<dialog id="diaryDlg">
-  <button type="button" class="close-btn close">✕</button>
-  <h3>Diário Íntimo do Pestinha</h3>
-  <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">Aqui o Pestinha confessa pensamentos, anotações de madrugada e o livro negro de desavenças.</p>
-  <div id="diaryTabs" style="display:flex;gap:6px;margin-bottom:10px;">
-    <button type="button" id="tabThoughts" class="on">Pensamentos</button>
-    <button type="button" id="tabGrudges">Livro Negro de Mágoas</button>
-  </div>
-  <ul id="diaryList"></ul>
-</dialog>
-
-<!-- Diálogo de Painel & Ajustes -->
-<dialog id="setDlg">
-  <button type="button" class="close-btn close">✕</button>
-  <h3>Painel de Controle & Psicologia</h3>
-  <p id="psychReport" style="font-size:13px;color:var(--accent-gold);margin-bottom:12px;"></p>
-  
-  <h4>Autonomia & Vontade Própria</h4>
+<!-- Janela do Quarto, Lugares e Gato -->
+<dialog id="roomDlg">
+  <h3>Quarto do Pestinha</h3>
+  <p id="studyInfo" style="margin-bottom:12px;font-size:14px;"></p>
+  <h4>Lugares do quarto</h4>
+  <div id="roomActs"></div>
+  <h4>Gato do quarto</h4>
+  <p id="catInfo" style="font-size:13px;margin:6px 0;"></p>
   <div>
-    <label style="font-size:13px;display:block;margin-bottom:6px;">Nível de Impertinência (Chatice): <span id="pestLevelVal">7</span>/10</label>
-    <input type="range" id="pestSlider" min="0" max="10" value="7" style="width:100%;">
+    <button type="button" id="feedCatBtn">Dar racao ao gato</button>
+    <button type="button" id="petCatBtn">Acariciar o gato</button>
+    <button type="button" id="playCatBtn">Brincar com o gato</button>
   </div>
-  
-  <div style="margin-top:10px;">
-    <button type="button" id="tglAuto">Iniciativa: Sim</button>
-    <button type="button" id="tglCouncil">Debate em Voz Alta: Sim</button>
-    <button type="button" id="tglCamera">Câmera de Presença: Não</button>
+  <div style="margin-top:12px;">
+    <button type="button" class="close">Fechar</button>
   </div>
-
-  <h4>Memória & Backup</h4>
-  <div>
-    <button type="button" id="btnExportZip" style="background:var(--accent-green);">📦 Baixar Todo o Projeto (.ZIP)</button>
-    <button type="button" id="btnExportJson">Exportar Memória (JSON)</button>
-    <button type="button" id="btnImportJson">Restaurar Memória</button>
-    <button type="button" id="btnResetMem" style="color:var(--accent-coral);">Zerar Memória</button>
-  </div>
-  <input type="file" id="jsonFileInput" accept=".json" hidden>
 </dialog>
 
-<!-- Scripts em ordem estrita de dependências -->
+<!-- Janela de Ajustes, Maguas e Memoria -->
+<dialog id="settings">
+  <h3>Laco de Amizade e Ajustes</h3>
+  <p id="bondInfo" style="margin-bottom:8px;font-weight:600;color:#1470b8;"></p>
+  <p id="psychInfo" style="margin-bottom:12px;font-size:13px;color:#2c5a3d;"></p>
+  <div>
+    <button type="button" id="auto" aria-pressed="true">Iniciativa: ligada</button>
+    <button type="button" id="chat" aria-pressed="true">Falar sozinho: ligado</button>
+    <button type="button" id="studyTgl" aria-pressed="true">Estudo constante: ligado</button>
+  </div>
+  <h4>Diario de bordo e maguas</h4>
+  <ul id="diaryList" style="max-height:16vh;overflow-y:auto;margin-bottom:8px;"></ul>
+  <div>
+    <button type="button" id="forgiveBtn">Pedir perdao (zerar maguas)</button>
+  </div>
+  <h4>Memoria gravada</h4>
+  <ul id="memList"></ul>
+  <div>
+    <button type="button" id="export">Fazer backup</button>
+    <button type="button" id="import">Restaurar</button>
+    <button type="button" id="wipe">Apagar tudo</button>
+  </div>
+  <button type="button" class="close">Fechar</button>
+  <input type="file" id="file" accept=".json" hidden>
+</dialog>
+
 <script src="commonsense.js"></script>
 <script src="memory.js"></script>
 <script src="affection.js"></script>
-<script src="pet.js"></script>
-<script src="sources.js"></script>
+<script src="cat.js"></script>
 <script src="search.js"></script>
+<script src="sources.js"></script>
+<script src="study.js"></script>
 <script src="voice.js"></script>
-<script src="council.js"></script>
-<script src="brain.js"></script>
 <script src="face.js"></script>
 <script src="body3d.js"></script>
+<script src="brain.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,4 +1,7 @@
-/** LUX - Rosto 2D: Carinho seguro e olhar fluido */
+/**
+ * PESTINHA v2 - Rosto 2D Reativo
+ * Expressões dinâmicas: Idle, Listening, Thinking, Speaking, Happy, Tantrum, Skeptic e Sleepy.
+ */
 class LuxFace {
   constructor(svg, onPet) {
     this.svg = svg;
@@ -7,63 +10,51 @@ class LuxFace {
     this.mouth = svg.querySelector('#mouth');
 
     let isTouching = false;
-    let strokeDistance = 0;
+    let dist = 0;
     let lastX = 0, lastY = 0;
-    let petCooldown = false;
 
-    // Acompanha a ponta do dedo / mouse
+    // Acompanha o toque ou mouse na tela
     addEventListener('pointermove', e => {
       if (!this.look) return;
-      const x = (e.clientX / innerWidth - 0.5) * 8;
-      const y = (e.clientY / innerHeight - 0.5) * 6;
+      const x = (e.clientX / innerWidth - 0.5) * 10;
+      const y = (e.clientY / innerHeight - 0.5) * 8;
       this.look.style.transform = `translate(${x}px, ${y}px)`;
     }, { passive: true });
 
-    // Início do toque/clique no rosto
+    // Detecção do gesto de carinho na cabeça
     svg.addEventListener('pointerdown', e => {
       isTouching = true;
-      strokeDistance = 0;
+      dist = 0;
       lastX = e.clientX;
       lastY = e.clientY;
     });
 
-    // Arrasto (Carinho na cabeça)
     svg.addEventListener('pointermove', e => {
-      if (!isTouching || petCooldown) return;
-      const dist = Math.hypot(e.clientX - lastX, e.clientY - lastY);
-      strokeDistance += dist;
+      if (!isTouching) return;
+      dist += Math.hypot(e.clientX - lastX, e.clientY - lastY);
       lastX = e.clientX;
       lastY = e.clientY;
-
-      if (strokeDistance > 90) {
-        strokeDistance = 0;
-        petCooldown = true;
+      if (dist > 80) {
+        dist = 0;
         this.setState('happy');
         if (this.onPet) this.onPet();
-        setTimeout(() => { petCooldown = false; }, 3000);
       }
     });
 
-    const stopTouch = () => { isTouching = false; strokeDistance = 0; };
-    svg.addEventListener('pointerup', stopTouch);
-    svg.addEventListener('pointercancel', stopTouch);
-
-    // Piscada
-    const blink = () => {
-      if (this.look) {
-        this.look.style.transform = 'scale(1, 0.08)';
-        setTimeout(() => {
-          if (this.look) this.look.style.transform = '';
-        }, 120);
-      }
-      setTimeout(blink, 2500 + Math.random() * 3000);
-    };
-    setTimeout(blink, 2000);
+    const endTouch = () => { isTouching = false; dist = 0; };
+    svg.addEventListener('pointerup', endTouch);
+    svg.addEventListener('pointercancel', endTouch);
   }
 
-  setState(state) {
-    this.svg.classList.remove('listening', 'thinking', 'speaking', 'happy', 'sleeping');
-    if (state !== 'idle') this.svg.classList.add(state);
+  setMouthOpen(scaleY) {
+    if (this.mouth) {
+      this.mouth.style.transform = `scaleY(${scaleY})`;
+    }
+  }
+
+  setState(st) {
+    this.svg.classList.remove('listening', 'thinking', 'speaking', 'happy', 'tantrum', 'skeptic', 'sleeping');
+    if (st && st !== 'idle') this.svg.classList.add(st);
   }
 }
 window.LuxFace = LuxFace;

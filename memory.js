@@ -1,38 +1,42 @@
-/** LUX - Memória permanente (IndexedDB) e busca leve própria: funciona sem internet e sem baixar nada */
-const STOP = new Set('a o os as um uma de da do das dos e em no na que com por para pra me te se eu voce vc meu minha seu sua isso isto qual quais como quem onde quando sobre mais muito ser estar foi era tem ter sao the'.split(' '));
-
+/**
+ * PESTINHA v2 - Memória Permanente com IndexedDB
+ * Armazena: Lembranças, Fatos, Sínteses de Debates, Diário Íntimo e Livro Negro de Mágoas.
+ */
 class LuxMemory {
   constructor() {
     this.db = null;
-    this.items = [];     // {id,type,text,answer,created,...}
-    this.synonyms = {};  // palavra -> palavra equivalente, ensinada por você
+    this.items = [];
+    this.diary = [];
+    this.grudges = [];
     this.ready = this.open();
   }
+
   static norm(s) {
-    return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  tokens(s) {
-    return LuxMemory.norm(s).split(' ').filter(t => t && !STOP.has(t))
-      .map(t => t.length > 3 ? t.replace(/s$/, '') : t).map(t => this.synonyms[t] || t);
-  }
+
   async open() {
-    try {
-      this.db = await new Promise((res, rej) => {
-        const r = indexedDB.open('LuxMind', 1);
-        r.onupgradeneeded = () => {
-          r.result.createObjectStore('items', { keyPath: 'id' });
-          r.result.createObjectStore('meta', { keyPath: 'key' });
-        };
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      });
-      this.items = await this.req('items', 'readonly', s => s.getAll());
-      this.synonyms = await this.get('synonyms', {});
-      await this.migrateOld();
-      navigator.storage?.persist?.().catch(() => {});
-    } catch (e) { console.warn('Memória só nesta sessão:', e); }
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('PestinhaDB', 2);
+      req.onupgradeneeded = e => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('items')) db.createObjectStore('items', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
+        if (!db.objectStoreNames.contains('diary')) db.createObjectStore('diary', { keyPath: 'id', autoIncrement: true });
+        if (!db.objectStoreNames.contains('grudges')) db.createObjectStore('grudges', { keyPath: 'id', autoIncrement: true });
+      };
+      req.onsuccess = async () => {
+        this.db = req.result;
+        this.items = await this.getAll('items');
+        this.diary = await this.getAll('diary');
+        this.grudges = await this.getAll('grudges');
+        resolve(true);
+      };
+      req.onerror = () => reject(req.error);
+    });
   }
+
   req(store, mode, fn) {
     if (!this.db) return Promise.resolve(null);
     return new Promise((res, rej) => {
@@ -42,107 +46,81 @@ class LuxMemory {
       tx.onerror = () => rej(tx.error);
     });
   }
+
   async get(key, fallback = null) {
     const row = await this.req('meta', 'readonly', s => s.get(key));
     return row ? row.value : fallback;
   }
-  set(key, value) { return this.req('meta', 'readwrite', s => s.put({ key, value })); }
 
-  // Traz as lembranças da primeira versão (LuxCoreMemory), uma única vez
-  async migrateOld() {
-    if (await this.get('migrated') || !indexedDB.databases) return;
-    if ((await indexedDB.databases()).some(d => d.name === 'LuxCoreMemory')) {
-      const open = r => new Promise(res => { r.onsuccess = () => res(r.result); r.onerror = () => res(null); });
-      const old = await open(indexedDB.open('LuxCoreMemory'));
-      if (old?.objectStoreNames.contains('memories')) {
-        for (const m of await open(old.transaction('memories').objectStore('memories').getAll()) || []) {
-          if (m.key === 'user_name') await this.set('name', m.value);
-          else await this.add('fact', m.value);
-        }
-      }
-      old?.close();
-    }
-    await this.set('migrated', true);
+  async set(key, value) {
+    return this.req('meta', 'readwrite', s => s.put({ key, value }));
   }
 
-  // type: fact | knowledge | taught | list | idea
+  async getAll(store) {
+    return (await this.req(store, 'readonly', s => s.getAll())) || [];
+  }
+
   async add(type, text, extra = {}) {
     const key = LuxMemory.norm(text);
     if (!key) return null;
-    let item = this.items.find(i => i.type === type && i.list === extra.list && LuxMemory.norm(i.text) === key);
-    if (item) Object.assign(item, extra, { text });
-    else {
-      item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), type, text, created: Date.now(), ...extra };
+    let item = this.items.find(i => i.type === type && LuxMemory.norm(i.text) === key);
+    if (item) {
+      Object.assign(item, extra, { text });
+    } else {
+      item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type, text, created: Date.now(), ...extra };
       this.items.push(item);
     }
-    await this.save(item);
+    await this.req('items', 'readwrite', s => s.put(item));
     return item;
   }
-  save(item) { return this.req('items', 'readwrite', s => s.put(item)); }
-  async remove(id) {
-    this.items = this.items.filter(i => i.id !== id);
-    await this.req('items', 'readwrite', s => s.delete(id));
+
+  async addDiary(entry, persona = 'Pestinha') {
+    const item = { text: entry, persona, timestamp: Date.now(), date: new Date().toLocaleTimeString('pt-BR') };
+    this.diary.unshift(item);
+    if (this.diary.length > 200) this.diary.pop();
+    await this.req('diary', 'readwrite', s => s.put(item));
+    return item;
   }
-  async addSynonym(a, b) {
-    const [x] = this.tokens(a), [y] = this.tokens(b);
-    if (!x || !y || x === y) return false;
-    this.synonyms[x] = y;
-    await this.set('synonyms', this.synonyms);
-    return true;
+
+  async addGrudge(reason, severity = 1) {
+    const item = { reason, severity, timestamp: Date.now(), forgiven: false };
+    this.grudges.unshift(item);
+    await this.req('grudges', 'readwrite', s => s.put(item));
+    return item;
   }
+
+  async forgiveGrudges() {
+    for (const g of this.grudges) g.forgiven = true;
+    await this.req('grudges', 'readwrite', s => s.clear());
+    this.grudges = [];
+  }
+
+  search(query, { minScore = 0.5, limit = 4 } = {}) {
+    const qTokens = LuxMemory.norm(query).split(' ').filter(w => w.length > 2);
+    if (!qTokens.length) return [];
+    return this.items
+      .map(item => {
+        const itemTokens = LuxMemory.norm(item.text + ' ' + (item.answer || '')).split(' ');
+        let matches = 0;
+        for (const t of qTokens) {
+          if (itemTokens.includes(t)) matches++;
+        }
+        return { item, score: matches / qTokens.length };
+      })
+      .filter(r => r.score >= minScore)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map(r => r.item);
+  }
+
   async clear() {
     this.items = [];
-    this.synonyms = {};
+    this.diary = [];
+    this.grudges = [];
     await this.req('items', 'readwrite', s => s.clear());
     await this.req('meta', 'readwrite', s => s.clear());
-    await this.set('migrated', true);
-  }
-
-  // Palavras raras valem mais; tolera erros de digitação
-  search(query, { types, limit = 3, min = 0.6 } = {}) {
-    const q = [...new Set(this.tokens(query))];
-    if (!q.length) return [];
-    const docs = this.items.filter(i => !types || types.includes(i.type)).map(item => ({ item, words: new Set(this.tokens(item.text)) }));
-    const grams = w => new Set(Array.from({ length: w.length - 1 }, (_, i) => w.slice(i, i + 2)));
-    const similar = (a, b) => {
-      if (a.length < 5 || Math.abs(a.length - b.length) > 2) return false;
-      const x = grams(a), y = grams(b);
-      return 2 * [...x].filter(g => y.has(g)).length / (x.size + y.size) >= 0.7;
-    };
-    const weight = new Map(q.map(w => [w, Math.log(1 + (docs.length + 1) / (1 + docs.filter(d => d.words.has(w)).length))]));
-    const total = [...weight.values()].reduce((a, b) => a + b, 0);
-    return docs.map(({ item, words }) => {
-      let score = 0;
-      for (const w of q) {
-        if (words.has(w)) score += weight.get(w);
-        else if ([...words].some(o => similar(w, o))) score += weight.get(w) * 0.8;
-      }
-      return { item, score: score / total };
-    }).filter(r => r.score >= min).sort((a, b) => b.score - a.score).slice(0, limit).map(r => r.item);
-  }
-
-  // Divide um texto grande em trechos e aprende cada um
-  async learnText(raw, source) {
-    const chunks = [];
-    let cur = '';
-    for (const s of raw.replace(/\r/g, '').split(/(?<=[.!?])\s+|\n{2,}/)) {
-      if (cur && cur.length + s.length > 420) { chunks.push(cur); cur = ''; }
-      cur += (cur ? ' ' : '') + s.trim();
-    }
-    if (cur) chunks.push(cur);
-    for (const c of chunks.slice(0, 600)) await this.add('knowledge', c, { source });
-    return Math.min(chunks.length, 600);
-  }
-
-  async exportData() {
-    const meta = await this.req('meta', 'readonly', s => s.getAll()) || [];
-    return JSON.stringify({ app: 'lux', meta, items: this.items.map(({ vec, ...i }) => i) });
-  }
-  async importData(data) {
-    if (data.app !== 'lux' || !Array.isArray(data.items)) throw new Error('Arquivo não é um backup da Lux');
-    for (const m of data.meta || []) await this.set(m.key, m.value);
-    this.synonyms = await this.get('synonyms', {});
-    for (const { id, type, text, vec, ...extra } of data.items) if (typeof text === 'string') await this.add(type, text, extra);
+    await this.req('diary', 'readwrite', s => s.clear());
+    await this.req('grudges', 'readwrite', s => s.clear());
   }
 }
 window.LuxMemory = LuxMemory;

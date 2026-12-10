@@ -1,4 +1,4 @@
-/** PESTINHA - Sintese de voz e escuta com vozes do conselho e sincronizacao labial */
+/** PESTINHA - Sintese de voz masculina adolescente com modulacao emocional */
 class LuxVoice {
   constructor() {
     this.synth = window.speechSynthesis || null;
@@ -9,18 +9,35 @@ class LuxVoice {
     this.listening = false;
     this.turn = 0;
     this.voice = null;
+    this.currentEmotion = 'normal';
     this.onBoundary = null;
     this.onResult = null;
     this.onState = null;
     this.onError = null;
+
+    // Tabela de modulacao emocional para voz adolescente
+    // Base: pitch 1.25 (timbre jovem), rate 1.15 (ritmo adolescente)
+    this.emotionProfiles = {
+      normal:   { pitch: 1.25, rate: 1.15 },
+      happy:    { pitch: 1.38, rate: 1.22 }, // Mais agudo e rapido, entusiasmado
+      tantrum:  { pitch: 1.10, rate: 1.02 }, // Mais fechado, pesado e rispido, tom de birra
+      skeptic:  { pitch: 1.18, rate: 0.98 }, // Cadenciado, pausado e desconfiado
+      thinking: { pitch: 1.22, rate: 0.92 }, // Mais lento e hesitante
+      sleepy:   { pitch: 1.05, rate: 0.85 }  // Arrastado, baixo e com sono
+    };
 
     if (this.synth) {
       const choose = () => {
         const pt = this.synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
         const br = pt.filter(v => /br/i.test(v.lang)).sort((a, b) => b.localService - a.localService);
         const pool = br.length ? br : pt;
-        this.voice = pool.find(v => /daniel|ant[oô]nio|felipe|ricardo|male|homem/i.test(v.name)) ||
-          pool.find(v => /natural|neural/i.test(v.name)) || pool[0] || null;
+
+        // Prioridade para vozes masculinas de timbre mais jovem
+        this.voice = pool.find(v => /felipe|gabriel|tiago|lucas/i.test(v.name)) ||
+          pool.find(v => /google.*portugu[eê]s/i.test(v.name)) ||
+          pool.find(v => /daniel|ant[oô]nio|ricardo|male|homem/i.test(v.name)) ||
+          pool.find(v => /natural|neural/i.test(v.name)) ||
+          pool[0] || null;
       };
       choose();
       this.synth.onvoiceschanged = choose;
@@ -47,6 +64,23 @@ class LuxVoice {
     }
   }
 
+  setEmotion(emotion) {
+    if (this.emotionProfiles[emotion]) {
+      this.currentEmotion = emotion;
+    }
+  }
+
+  // Deducao automatica de tom caso a emocao nao seja passada de forma explicita
+  detectEmotion(text) {
+    const t = String(text || '').toLowerCase();
+    if (/humpf|chateado|raiva|sumico|sumiu|magua|birra|esquecer/i.test(t)) return 'tantrum';
+    if (/hehe|gostei|cafune|carinho|legal|obrigado|adoro|maravilha|subimos de nivel/i.test(t)) return 'happy';
+    if (/sera|evidencia|desconfio|estranho|duvido|fonte/i.test(t)) return 'skeptic';
+    if (/sono|dormir|cansado|ronrom|preguica/i.test(t)) return 'sleepy';
+    if (/pensando|circuitos|calculando|analisando/i.test(t)) return 'thinking';
+    return this.currentEmotion || 'normal';
+  }
+
   listen() {
     if (!this.rec || !this.micOn || this.busy || this.listening || document.hidden) return;
     try { this.rec.start(); } catch {}
@@ -55,10 +89,18 @@ class LuxVoice {
   pause() { try { this.rec?.abort(); } catch {} }
   stop() { this.turn++; this.synth?.cancel(); }
 
-  async speak(text, { pitch = 1.05, rate = 1.05 } = {}) {
+  async speak(text, options = {}) {
     if (!this.synth) return;
     const turn = ++this.turn;
     this.synth.cancel();
+
+    // Define perfil de voz conforme a emocao detectada ou especificada
+    const emotion = options.emotion || this.detectEmotion(text);
+    const profile = this.emotionProfiles[emotion] || this.emotionProfiles.normal;
+
+    const pitch = options.pitch !== undefined ? options.pitch : profile.pitch;
+    const rate = options.rate !== undefined ? options.rate : profile.rate;
+
     const parts = text.match(/[^.!?;]{1,160}([.!?;]+|\s|$)/g) || [text];
     for (const part of parts) {
       if (turn !== this.turn) return;

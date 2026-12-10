@@ -11,15 +11,16 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: #3ba3f3; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
-.app { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); max-width: 640px; margin: auto; }
-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+.app { display: flex; flex-direction: column; height: 100dvh; padding: env(safe-area-inset-top) 14px calc(10px + env(safe-area-inset-bottom)); max-width: 640px; margin: auto; position: relative; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; z-index: 10; }
 button, select, input { font: inherit; color: inherit; }
 button, select { background: rgba(255,255,255,.2); border: 0; border-radius: 20px; padding: 8px 14px; cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 button.on { background: #fff; color: #1470b8; }
 select option { color: #123; }
-.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.face { width: min(70vw, 34dvh, 320px); height: min(70vw, 34dvh, 320px); overflow: visible; cursor: pointer; }
+.stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+.face { width: min(70vw, 34dvh, 320px); height: min(70vw, 34dvh, 320px); overflow: visible; cursor: grab; touch-action: none; }
+.face:active { cursor: grabbing; }
 .px-elem { fill: #fff; stroke: #fff; }
 .px-elem, #look { transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out; }
 .listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
@@ -36,33 +37,28 @@ select option { color: #123; }
 #faceWrapper { animation: float 5s ease-in-out infinite alternate; }
 @keyframes float { from { transform: translateY(-8px); } to { transform: translateY(8px); } }
 #room { width: 100%; height: 100%; touch-action: none; }
-.stage > * { flex-shrink: 0; }
-#rate { display: flex; justify-content: center; gap: 8px; }
-#rate button { padding: 4px 12px; font-size: 12px; }
-textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #c8dbea; border-radius: 10px; padding: 8px; color: inherit; }
-dialog h3 { margin-bottom: 8px; } dialog h4 { margin: 14px 0 6px; font-size: 14px; } dialog p { font-size: 13px; line-height: 1.5; }
-dialog select { background: #e4f1fc; color: #12354f; margin-bottom: 6px; }
-.happy .eye { transform: scaleY(.4); }
+.happy .eye { transform: scaleY(.3) translateY(-4px); }
+.happy .mouth { transform: scaleX(1.2) scaleY(1.5); }
 .sleeping .eye { transform: scaleY(.1); } .sleeping .mouth { transform: scale(.4); }
-.happy .mouth { transform: scaleX(1.12); }
-#caption { text-align: center; font-size: 16px; line-height: 1.45; max-height: 22vh; overflow-y: auto; padding: 4px; overflow-wrap: anywhere; }
-#caption small { display: block; opacity: .75; }
-#media { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; flex-shrink: 0; }
-#media img { height: 18vh; max-width: 80vw; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.2); }
-#links { display: flex; gap: 12px; overflow-x: auto; white-space: nowrap; font-size: 12px; flex-shrink: 0; }
+#caption { text-align: center; font-size: 16px; line-height: 1.45; max-height: 20vh; overflow-y: auto; padding: 6px; overflow-wrap: anywhere; z-index: 10; user-select: text; }
+#caption small { display: block; opacity: .75; margin-bottom: 2px; }
+#media { display: flex; gap: 8px; overflow-x: auto; padding: 6px 0; flex-shrink: 0; z-index: 10; }
+#media img { height: 16vh; max-width: 80vw; border-radius: 14px; object-fit: cover; background: rgba(255,255,255,.2); }
+#links { display: flex; gap: 12px; overflow-x: auto; white-space: nowrap; font-size: 12px; flex-shrink: 0; z-index: 10; }
 #links a { color: #fff; }
 #media:empty, #links:empty { display: none; }
-form { display: flex; gap: 8px; margin-top: 8px; }
-form input { flex: 1; min-width: 0; border: 0; border-radius: 22px; padding: 11px 16px; background: rgba(255,255,255,.22); font-size: 16px; }
+#rate { display: flex; justify-content: center; gap: 8px; z-index: 10; margin-bottom: 4px; }
+#rate button { padding: 4px 12px; font-size: 12px; }
+form { display: flex; gap: 8px; margin-top: 6px; z-index: 10; position: relative; }
+form input { flex: 1; min-width: 0; border: 0; border-radius: 22px; padding: 12px 16px; background: rgba(255,255,255,.25); font-size: 16px; }
 input::placeholder { color: rgba(255,255,255,.8); }
-dialog { width: min(92vw, 520px); max-height: 85dvh; margin: auto; border: 0; border-radius: 18px; padding: 18px; color: #12354f; }
-dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; }
+dialog { width: min(92vw, 520px); max-height: 85dvh; margin: auto; border: 0; border-radius: 18px; padding: 18px; color: #12354f; z-index: 100; }
+dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; color: #12354f; }
 dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid #dde8f0; font-size: 14px; overflow-wrap: anywhere; }
+dialog textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #c8dbea; border-radius: 10px; padding: 8px; color: #12354f; }
 progress { width: 100%; accent-color: #fff; }
-.stage { position: relative; }
-#screen { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); width: min(92%, 480px); background: #16202c; border: 6px solid #2b3440; border-radius: 10px; z-index: 2; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+#screen { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); width: min(92%, 480px); background: #16202c; border: 6px solid #2b3440; border-radius: 10px; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
 #screen .bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; font-size: 12px; color: #6fe0ff; }
-#screen .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #screen .bar button { padding: 2px 8px; }
 #screen iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
 [hidden] { display: none !important; }
@@ -77,7 +73,7 @@ progress { width: 100%; accent-color: #fff; }
   <progress id="progress" max="1" value="0" hidden></progress>
   <div class="stage">
     <div id="faceWrapper">
-      <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto do Pestinha">
+      <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto do Pestinha. Segure e arraste para fazer carinho">
         <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
         <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
         <g id="look">
@@ -91,13 +87,13 @@ progress { width: 100%; accent-color: #fff; }
     <canvas id="room" hidden aria-label="Sala 3D do Pestinha"></canvas>
   </div>
   <div id="media"></div>
-  <div id="caption" aria-live="polite">Toque em qualquer botão ou digite para começar.</div>
+  <div id="caption" aria-live="polite">Toque no microfone, digite algo ou faça um carinho na cabeça dele!</div>
   <div id="links"></div>
   <div id="rate" hidden><button id="good">Boa resposta</button><button id="bad">Errou</button></div>
   <form id="form">
     <button type="button" id="mic" aria-pressed="false">Mic</button>
-    <input id="text" placeholder="Fale ou digite..." autocomplete="off" aria-label="Mensagem">
-    <button>Enviar</button>
+    <input id="text" placeholder="Fale ou digite algo para seu aprendiz..." autocomplete="off" aria-label="Mensagem">
+    <button type="submit">Enviar</button>
   </form>
 </div>
 
@@ -109,13 +105,10 @@ progress { width: 100%; accent-color: #fff; }
   <h4>Link de site ou vídeo do YouTube</h4>
   <input id="url" type="url" placeholder="https://..." aria-label="Link para estudar" style="width:100%;border:1px solid #c8dbea;border-radius:10px;padding:8px;margin-bottom:6px">
   <button id="learnUrl">Estudar link</button>
-  <p>Também dá para colar o link direto na conversa.</p>
-  <h4>Pacotes para usar offline (baixe com internet)</h4>
+  <h4>Pacotes para usar offline</h4>
   <div id="packs"></div>
   <h4>Treino</h4>
   <button id="quiz">Me testa</button>
-  <h4>Também dá para ensinar falando</h4>
-  <p>aprenda: pergunta = resposta<br>quando eu disser bom dia, responda bora<br>quando eu disser modo estudo, faça: estude sobre Marte; que horas são<br>carro é o mesmo que automóvel<br>a capital da Austrália é Camberra<br>guarde que meu cachorro se chama Rex<br>adiciona leite na lista de compras<br>estude sobre vulcões</p>
   <button class="close">Fechar</button>
   <input type="file" id="textFile" accept=".txt,.md,text/plain" hidden>
 </dialog>
@@ -128,11 +121,9 @@ progress { width: 100%; accent-color: #fff; }
 </dialog>
 
 <dialog id="settings">
-  <h3>Ajustes</h3>
+  <h3>Laço de Amizade & Ajustes</h3>
+  <p id="bondInfo" style="margin-bottom:12px;font-weight:600;color:#1470b8;"></p>
   <button id="auto" aria-pressed="true">Iniciativa: ligada</button> <button id="chat" aria-pressed="true">Falar sozinho: ligado</button> <button id="studyTgl" aria-pressed="true">Estudo a cada minuto: ligado</button>
-  <h4>IA extra (opcional)</h4>
-  <p>Deixa a conversa mais solta, mas baixa centenas de MB e pesa no celular. O Pestinha funciona sem ela.</p>
-  <select id="model" aria-label="IA extra"><option value="">Desligada (leve)</option><option value="mini">Mini</option><option value="medio">Média (aparelho forte)</option></select>
   <h4>Memória</h4>
   <ul id="memList"></ul>
   <button id="export">Fazer backup</button> <button id="import">Restaurar</button> <button id="wipe">Apagar tudo</button>
@@ -141,6 +132,7 @@ progress { width: 100%; accent-color: #fff; }
 </dialog>
 
 <script src="memory.js"></script>
+<script src="affection.js"></script>
 <script src="search.js"></script>
 <script src="study.js"></script>
 <script src="sources.js"></script>

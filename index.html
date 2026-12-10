@@ -59,6 +59,12 @@ dialog { width: min(92vw, 520px); max-height: 85dvh; margin: auto; border: 0; bo
 dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; }
 dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid #dde8f0; font-size: 14px; overflow-wrap: anywhere; }
 progress { width: 100%; accent-color: #fff; }
+.stage { position: relative; }
+#screen { position: absolute; top: 4%; left: 50%; transform: translateX(-50%); width: min(92%, 480px); background: #16202c; border: 6px solid #2b3440; border-radius: 10px; z-index: 2; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+#screen .bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; font-size: 12px; color: #6fe0ff; }
+#screen .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen .bar button { padding: 2px 8px; }
+#screen iframe { display: block; width: 100%; aspect-ratio: 16/9; border: 0; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -81,6 +87,7 @@ progress { width: 100%; accent-color: #fff; }
         <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
       </svg>
     </div>
+    <div id="screen" hidden><div class="bar"><span id="screenTitle">Computador</span><button id="screenClose" aria-label="Fechar tela">✕</button></div><iframe id="screenFrame" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Vídeo"></iframe></div>
     <canvas id="room" hidden aria-label="Sala 3D do Pestinha"></canvas>
   </div>
   <div id="media"></div>
@@ -99,6 +106,10 @@ progress { width: 100%; accent-color: #fff; }
   <h4>Cole um texto (aula, anotação, regra)</h4>
   <textarea id="paste" aria-label="Texto para o Pestinha aprender"></textarea>
   <button id="learnPaste">Aprender texto</button> <button id="learnFile">Abrir arquivo .txt ou .md</button>
+  <h4>Link de site ou vídeo do YouTube</h4>
+  <input id="url" type="url" placeholder="https://..." aria-label="Link para estudar" style="width:100%;border:1px solid #c8dbea;border-radius:10px;padding:8px;margin-bottom:6px">
+  <button id="learnUrl">Estudar link</button>
+  <p>Também dá para colar o link direto na conversa.</p>
   <h4>Pacotes para usar offline (baixe com internet)</h4>
   <div id="packs"></div>
   <h4>Treino</h4>
@@ -132,6 +143,7 @@ progress { width: 100%; accent-color: #fff; }
 <script src="memory.js"></script>
 <script src="search.js"></script>
 <script src="study.js"></script>
+<script src="sources.js"></script>
 <script src="brain.js"></script>
 <script src="voice.js"></script>
 <script src="face.js"></script>

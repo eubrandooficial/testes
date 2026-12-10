@@ -243,6 +243,8 @@ class LuxBrain {
     if (/(qual|como) (e )?(o )?seu nome|quem (e )?voce/.test(low)) return say('Eu sou o Pestinha! Um robozinho que estuda todo minuto pra ficar cada vez mais esperto.');
     if (/^(tudo bem|como (voce )?(esta|vai)|beleza)/.test(low)) return say(pick(['Tô ótimo! Acabei de aprender umas palavras novas.', 'Tudo certo! E você, como tá?', 'Bem demais, minha cabeça tá cheia de letras.']));
 
+    if (/https?:\/\/\S+/.test(text)) return this.learnLink(text.match(/https?:\/\/\S+/)[0]);
+
     // --- Conversa ---
     this.lastQuestion = text;
     const found = mem.search(text);
@@ -376,6 +378,40 @@ class LuxBrain {
     return { text };
   }
 }
+// Estuda um link: site ou vídeo do YouTube (o vídeo passa na tela do computador)
+LuxBrain.prototype.learnLink = async function (url) {
+  if (!this.online) { return { text: 'Preciso de internet para abrir links.' }; }
+  await this.onResearch?.();
+  const S = LuxSources, yt = S.youtubeId(url);
+  let doc;
+  try { doc = yt ? await S.youtube(url) : await S.page(url); } catch (e) { return { text: `Não consegui abrir esse link (${e.message}). Se quiser, copie o texto e cole em Aprender.` }; }
+  if (yt) this.onWatch?.(doc.id, doc.title);
+  if (!doc.text) return { text: `Tô assistindo "${doc.title}"! Mas não consegui pegar a transcrição sozinho. No YouTube, toque em "...mais" → "Mostrar transcrição", copie e cole em Aprender que eu estudo tudo.` };
+  const n = await this.mem.learnText(doc.text, doc.title);
+  await this.study.load();
+  this.study.read(doc.text.slice(0, 20000));
+  await this.study.save();
+  await this.addInterest(doc.title.slice(0, 60));
+  const bit = sentences(doc.text.replace(/\s+/g, ' '), 2);
+  return { text: `${yt ? 'Assisti' : 'Li'} "${doc.title}" e guardei ${n} trechos! O começo diz: ${bit}`, links: [{ title: doc.title, url: doc.url }] };
+};
+// Estudo constante em fontes livres aleatórias
+LuxBrain.prototype.explore = async function () {
+  if (!this.online) return null;
+  await this.study.load();
+  const s = this.study.s;
+  if (Math.random() < 0.3 && s.words.length) {
+    const w = s.words[Math.floor(Math.random() * s.words.length)];
+    const def = await LuxSources.define(w).catch(() => null);
+    if (def) { await this.mem.add('taught', `o que significa ${w}`, { answer: def }); this.study.read(def); await this.study.save(); return { text: `Procurei no dicionário: ${w} quer dizer ${def}` }; }
+  }
+  const r = await LuxSources.random().catch(() => null);
+  if (!r) return null;
+  await this.mem.add('knowledge', `${r.title}: ${sentences(r.text, 8)}`, { url: r.url, source: r.source });
+  this.study.read(r.text);
+  await this.study.save();
+  return { text: `${pick(['Olha o que eu li', 'Aprendi agora', 'Curiosidade'])} no ${r.source}, sobre ${r.title}: ${sentences(r.text, 2)}`, links: [{ title: r.title, url: r.url }] };
+};
 // Falas soltas, sem ninguém pedir
 LuxBrain.prototype.chatter = async function () {
   await this.study.load();

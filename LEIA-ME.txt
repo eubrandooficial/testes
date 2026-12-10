@@ -10,3 +10,7 @@ contas, hora, lembretes (com o app aberto), revisão e o corpo 3D.
 PRECISA de internet: pesquisa nova, imagens novas, clima e (na maioria dos celulares) o microfone do app.
 
 3D: toque em "3D". Arraste para girar a sala.
+
+ESTUDAR LINKS: Aprender > cole um link de site ou YouTube (ou cole o link na conversa).
+Se o vídeo não tiver transcrição acessível, copie a transcrição do YouTube e cole em Aprender.
+Estudo constante: a cada 3 minutos ele lê algo aleatório na Wikipédia, Wikiquote, Wikcionário, Wikinotícias, Wikilivros, Wikiviagem, Wikisource e Wikiversidade.

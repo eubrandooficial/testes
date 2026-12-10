@@ -51,7 +51,7 @@ function run(task, heard) {
     status(idleName());
     voice.busy = false;
     lastActivity = Date.now();
-    if (body.place === 'computer') setTimeout(() => { if (!voice.busy && body.place === 'computer') body.go('center'); }, 5000);
+    if (body.place === 'computer') setTimeout(() => { if (!voice.busy && !watching && body.place === 'computer') body.go('center'); }, 5000);
     voice.listen();
   });
 }
@@ -81,6 +81,14 @@ voice.onState = s => { if (!voice.busy) { expression(s); status(s === 'listening
 voice.onError = msg => { setMic(false); show({ text: msg }); };
 brain.onTimer = text => run(async () => ({ text }));
 brain.onResearch = () => body.go('computer');
+let watching = false;
+brain.onWatch = (id, title) => {
+  watching = true;
+  $('screenTitle').textContent = '▶ ' + title;
+  $('screenFrame').src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&playsinline=1`;
+  $('screen').hidden = false;
+};
+$('screenClose').onclick = () => { watching = false; $('screen').hidden = true; $('screenFrame').src = 'about:blank'; body.go('center'); };
 
 $('form').onsubmit = e => {
   e.preventDefault();
@@ -120,6 +128,7 @@ async function learn(text, source) {
     return { text: n ? `Li e guardei ${n} ${n > 1 ? 'trechos' : 'trecho'}. Pode perguntar.` : 'Não veio texto nenhum.' };
   });
 }
+$('learnUrl').onclick = () => { const u = $('url').value.trim(); $('url').value = ''; $('learn').close(); if (/^https?:\/\//.test(u)) ask(u); else show({ text: 'Cole um link começando com https://' }); };
 $('learnPaste').onclick = () => { learn($('paste').value, 'colado'); $('paste').value = ''; };
 $('learnFile').onclick = () => $('textFile').click();
 $('textFile').onchange = async () => {
@@ -220,10 +229,15 @@ const toggle = (id, label, get, set) => { const upd = () => { $(id).textContent 
 toggle('chat', 'Falar sozinho', () => chatty, v => { chatty = v; pref('p_chat', v ? '1' : '0'); });
 toggle('studyTgl', 'Estudo a cada minuto', () => studying, v => { studying = v; pref('p_study', v ? '1' : '0'); });
 
+let minute = 0;
 // estuda a cada minuto, mesmo sem ninguém por perto (com o app aberto)
 setInterval(async () => {
   if (!studying || sleeping) return;
   await memory.ready;
+  if (++minute % 3 === 0 && navigator.onLine) {   // a cada 3 minutos lê algo novo em fontes livres
+    const found = await brain.explore().catch(() => null);
+    if (found && started && chatty && !voice.busy && !watching && !document.hidden && !document.querySelector('dialog[open]') && Math.random() < 0.4) run(async () => found);
+  }
   const note = await brain.study.tick().catch(() => null);
   updateBoard();
   if (note && started && chatty && !voice.busy && !document.hidden && !document.querySelector('dialog[open]') && Math.random() < 0.35) {
@@ -233,7 +247,7 @@ setInterval(async () => {
 }, 60000);
 // fala sozinho de vez em quando, em horários aleatórios
 setInterval(() => {
-  if (!started || !chatty || sleeping || document.hidden || voice.busy || document.querySelector('dialog[open]') || $('text').value) return;
+  if (!started || !chatty || sleeping || watching || document.hidden || voice.busy || document.querySelector('dialog[open]') || $('text').value) return;
   if (Date.now() < nextChat || Date.now() - lastActivity < 25000) return;
   nextChat = Date.now() + 45000 + Math.random() * 120000;
   run(() => brain.chatter());

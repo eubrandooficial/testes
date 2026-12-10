@@ -16,7 +16,7 @@ class LuxVoice {
     if (this.synth) {
       const choose = () => {
         const pt = this.synth.getVoices().filter(v => v.lang.toLowerCase().startsWith('pt'));
-        const br = pt.filter(v => /br/i.test(v.lang));
+        const br = pt.filter(v => /br/i.test(v.lang)).sort((a, b) => b.localService - a.localService);   // vozes do aparelho funcionam offline
         const pool = br.length ? br : pt;
         this.voice = pool.find(v => /daniel|ant[oô]nio|felipe|ricardo|male|homem/i.test(v.name)) ||
           pool.find(v => /natural|neural/i.test(v.name)) || pool[0] || null;

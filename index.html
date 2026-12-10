@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3ba3f3">
 <title>Lux AI</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: #3ba3f3; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -16,7 +19,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 button.on { background: #fff; color: #1470b8; }
 select option { color: #123; }
 .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.face { width: min(70vw, 34vh, 320px); height: min(70vw, 34vh, 320px); overflow: visible; cursor: pointer; }
+.face { width: min(70vw, 34dvh, 320px); height: min(70vw, 34dvh, 320px); overflow: visible; cursor: pointer; }
 .px-elem { fill: #fff; stroke: #fff; }
 .px-elem, #look { transform-box: fill-box; transform-origin: center; transition: transform .18s ease-out; }
 .listening .brow-left { transform: translateY(-7px) rotate(-6deg); }
@@ -28,6 +31,17 @@ select option { color: #123; }
 .thinking .eye-right { transform: translateY(3px); }
 .thinking .mouth { transform: scale(.75); }
 .speaking .brow { transform: translateY(-3px); }
+.speaking .mouth { animation: talk .32s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: scaleY(.6); } to { transform: scaleY(1.8); } }
+#faceWrapper { animation: float 5s ease-in-out infinite alternate; }
+@keyframes float { from { transform: translateY(-8px); } to { transform: translateY(8px); } }
+#room { width: 100%; height: 100%; touch-action: none; }
+.stage > * { flex-shrink: 0; }
+#rate { display: flex; justify-content: center; gap: 8px; }
+#rate button { padding: 4px 12px; font-size: 12px; }
+textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #c8dbea; border-radius: 10px; padding: 8px; color: inherit; }
+dialog h3 { margin-bottom: 8px; } dialog h4 { margin: 14px 0 6px; font-size: 14px; } dialog p { font-size: 13px; line-height: 1.5; }
+dialog select { background: #e4f1fc; color: #12354f; margin-bottom: 6px; }
 .happy .eye { transform: scaleY(.4); }
 .happy .mouth { transform: scaleX(1.12); }
 #caption { text-align: center; font-size: 16px; line-height: 1.45; max-height: 22vh; overflow-y: auto; padding: 4px; overflow-wrap: anywhere; }
@@ -45,40 +59,33 @@ dialog button { background: #e4f1fc; margin: 4px 4px 4px 0; }
 dialog li { list-style: none; display: flex; gap: 8px; justify-content: space-between; align-items: start; padding: 8px 0; border-bottom: 1px solid #dde8f0; font-size: 14px; overflow-wrap: anywhere; }
 progress { width: 100%; accent-color: #fff; }
 [hidden] { display: none !important; }
-#start { position: fixed; inset: 0; background: #3ba3f3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; z-index: 2; }
-#start h1 { font-size: 34px; }
-#start p { max-width: 360px; line-height: 1.45; font-size: 14px; }
-#go { background: #fff; color: #1470b8; font-weight: 700; padding: 13px 34px; }
 </style>
 </head>
 <body>
-<div id="start">
-  <h1>Lux</h1>
-  <p>O cérebro da Lux roda no seu aparelho, sem chave e sem mensalidade. Na primeira vez ele é baixado (use Wi-Fi) e depois fica salvo no navegador.</p>
-  <label>Cérebro: <select id="tier"></select></label>
-  <button id="go">Ligar</button>
-</div>
-
 <div class="app">
   <header>
     <span id="status">Lux</span>
-    <span><button id="auto" class="on" aria-pressed="true">Iniciativa</button> <button id="memBtn">Memória</button></span>
+    <span><button id="bodyBtn" aria-pressed="false">3D</button> <button id="learnBtn">Aprender</button> <button id="setBtn">Ajustes</button></span>
   </header>
   <progress id="progress" max="1" value="0" hidden></progress>
-  <div class="stage"><div id="faceWrapper">
-    <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto da Lux">
-      <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
-      <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
-      <g id="look">
-        <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
-        <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
-      </g>
-      <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
-    </svg>
-  </div></div>
+  <div class="stage">
+    <div id="faceWrapper">
+      <svg class="face" id="face" viewBox="0 0 200 200" aria-label="Rosto da Lux">
+        <line class="px-elem brow brow-left" x1="45" y1="62" x2="88" y2="85" stroke-width="11"/>
+        <line class="px-elem brow brow-right" x1="155" y1="62" x2="112" y2="85" stroke-width="11"/>
+        <g id="look">
+          <rect class="px-elem eye eye-left" x="62" y="93" width="26" height="23"/>
+          <rect class="px-elem eye eye-right" x="112" y="93" width="26" height="23"/>
+        </g>
+        <rect class="px-elem mouth" id="mouth" x="38" y="138" width="124" height="19"/>
+      </svg>
+    </div>
+    <canvas id="room" hidden aria-label="Sala 3D da Lux"></canvas>
+  </div>
   <div id="media"></div>
-  <div id="caption" aria-live="polite"></div>
+  <div id="caption" aria-live="polite">Toque em qualquer botão ou digite para começar.</div>
   <div id="links"></div>
+  <div id="rate" hidden><button id="good">Boa resposta</button><button id="bad">Errou</button></div>
   <form id="form">
     <button type="button" id="mic" aria-pressed="false">Mic</button>
     <input id="text" placeholder="Fale ou digite..." autocomplete="off" aria-label="Mensagem">
@@ -86,13 +93,31 @@ progress { width: 100%; accent-color: #fff; }
   </form>
 </div>
 
-<dialog id="panel">
-  <h3>O que a Lux guardou</h3>
+<dialog id="learn">
+  <h3>Ensinar a Lux</h3>
+  <h4>Cole um texto (aula, anotação, regra)</h4>
+  <textarea id="paste" aria-label="Texto para a Lux aprender"></textarea>
+  <button id="learnPaste">Aprender texto</button> <button id="learnFile">Abrir arquivo .txt ou .md</button>
+  <h4>Pacotes para usar offline (baixe com internet)</h4>
+  <div id="packs"></div>
+  <h4>Treino</h4>
+  <button id="quiz">Me testa</button>
+  <h4>Também dá para ensinar falando</h4>
+  <p>aprenda: pergunta = resposta<br>quando eu disser bom dia, responda bora<br>quando eu disser modo estudo, faça: estude sobre Marte; que horas são<br>carro é o mesmo que automóvel<br>a capital da Austrália é Camberra<br>guarde que meu cachorro se chama Rex<br>adiciona leite na lista de compras<br>estude sobre vulcões</p>
+  <button class="close">Fechar</button>
+  <input type="file" id="textFile" accept=".txt,.md,text/plain" hidden>
+</dialog>
+
+<dialog id="settings">
+  <h3>Ajustes</h3>
+  <button id="auto" aria-pressed="true">Iniciativa: ligada</button>
+  <h4>IA extra (opcional)</h4>
+  <p>Deixa a conversa mais solta, mas baixa centenas de MB e pesa no celular. A Lux funciona sem ela.</p>
+  <select id="model" aria-label="IA extra"><option value="">Desligada (leve)</option><option value="mini">Mini</option><option value="medio">Média (aparelho forte)</option></select>
+  <h4>Memória</h4>
   <ul id="memList"></ul>
-  <button id="export">Fazer backup</button>
-  <button id="import">Restaurar</button>
-  <button id="wipe">Apagar tudo</button>
-  <button id="close">Fechar</button>
+  <button id="export">Fazer backup</button> <button id="import">Restaurar</button> <button id="wipe">Apagar tudo</button>
+  <button class="close">Fechar</button>
   <input type="file" id="file" accept=".json" hidden>
 </dialog>
 
@@ -101,6 +126,7 @@ progress { width: 100%; accent-color: #fff; }
 <script src="brain.js"></script>
 <script src="voice.js"></script>
 <script src="face.js"></script>
+<script src="body3d.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
